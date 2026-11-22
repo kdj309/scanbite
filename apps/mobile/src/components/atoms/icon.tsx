@@ -62,6 +62,23 @@ const ICONS = {
       <Path d="M7 9.5V7a3 3 0 0 1 6 0v2.5" strokeWidth={1.8} />
     </>
   ),
+  /** "Works on a new phone too" (design 11). */
+  phone: (
+    <>
+      <Path
+        d="M6 2.5h8a1.5 1.5 0 0 1 1.5 1.5v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 16V4A1.5 1.5 0 0 1 6 2.5z"
+        strokeWidth={1.8}
+      />
+      <Path d="M8.75 14.5h2.5" strokeWidth={1.8} />
+    </>
+  ),
+  /** "No password, no SMS codes" (design 11). */
+  shield: (
+    <Path
+      d="M10 2.5l6 2.5v5c0 3.8-2.5 6.3-6 7.5-3.5-1.2-6-3.7-6-7.5V5z"
+      strokeWidth={1.8}
+    />
+  ),
   /** Search a product or brand (design 1e). */
   search: (
     <>

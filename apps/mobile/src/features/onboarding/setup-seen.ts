@@ -1,4 +1,8 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  type QueryClient,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { router, type Href } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 
@@ -30,6 +34,17 @@ export function useFinishSetup(): (next: Href) => Promise<void> {
     queryClient.setQueryData(setupSeenQueryKey, true);
     router.replace(next);
   };
+}
+
+/**
+ * Setup counts as done without going through it: signing in moved this
+ * phone onto an account that already has its family.
+ */
+export async function rememberSetupSeen(
+  queryClient: QueryClient
+): Promise<void> {
+  await SecureStore.setItemAsync(KEY, "true");
+  queryClient.setQueryData(setupSeenQueryKey, true);
 }
 
 /** Development only: show setup again (the family stays saved). */

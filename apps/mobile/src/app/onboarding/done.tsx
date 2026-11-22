@@ -1,9 +1,10 @@
 import { HEALTH_CONDITION_SHORT_LABELS } from "@foodscanner/shared";
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Bitey, Button, Card, Chip, Confetti, Text } from "@/components";
+import { useMe } from "@/features/consent/api";
 import { useHousehold } from "@/features/household/api";
 import { MemberAvatar } from "@/features/household/member-avatar";
 import { hasDetails, listName } from "@/features/household/members";
@@ -13,6 +14,12 @@ import type { MemberRowProps } from "@/features/onboarding/onboarding.types";
 /** The family that was just set up. */
 export default function Done() {
   const household = useHousehold();
+  const me = useMe();
+  // Offer to back the family up (design 11) unless known to be signed in
+  // (still loading counts as not). Android only until iPhone is set up.
+  const provider = me.data?.user.auth_provider;
+  const signedIn = provider === "google" || provider === "apple";
+  const next = Platform.OS === "android" && !signedIn ? "/sign-in" : "/";
   const members = (household.data?.members ?? []).filter(hasDetails);
   const tracked = members.reduce(
     (sum, member) => sum + member.conditions.length,
@@ -58,7 +65,7 @@ export default function Done() {
         </ScrollView>
         <Button
           title="Start scanning"
-          onPress={() => router.replace("/")}
+          onPress={() => router.replace(next)}
           style={styles.start}
         />
       </SafeAreaView>
