@@ -58,7 +58,8 @@
       "router": {},
       "eas": {
         "projectId": "09484739-1cbe-4913-a168-db27d91801b1"
-      }
+      },
+      "googleWebClientId": "204921453400-0eg433os650ig1lk1pmtsq76l9fk4o5k.apps.googleusercontent.com"
     },
     "owner": "kartik_j"
   }
