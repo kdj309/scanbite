@@ -2,6 +2,7 @@ import { z } from "zod";
 import { healthConsentSchema } from "./consent";
 import { householdMemberSchema } from "./household";
 import {
+  appLanguageSchema,
   authProviderSchema,
   isoDateTimeSchema,
   objectIdSchema,
@@ -17,6 +18,9 @@ export const userSchema = z.object({
   // null until they agree to the health-info notice; an older version
   // than HEALTH_CONSENT_NOTICE_VERSION means asking again.
   health_consent: healthConsentSchema.nullable(),
+  // The language they chose (design L-B); null until they choose, when the
+  // phone's language is used. Text the API serves comes back in it.
+  language: appLanguageSchema.nullable(),
 });
 export type User = z.infer<typeof userSchema>;
 
@@ -78,3 +82,9 @@ export const meResponseSchema = z.object({
   household_members: z.array(householdMemberSchema),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
+
+// PUT /me/language
+export const setLanguageRequestSchema = z.object({
+  language: appLanguageSchema,
+});
+export type SetLanguageRequest = z.infer<typeof setLanguageRequestSchema>;

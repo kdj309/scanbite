@@ -18,6 +18,10 @@ export type Relationship = z.infer<typeof relationshipSchema>;
 // "anonymous" = created silently on first app open (no identity yet); a
 // Google/Apple sign-in later links that identity to the same account.
 export const authProviderSchema = z.enum(["anonymous", "google", "apple"]);
+
+/** The app's languages (design L-B): English, Hindi, Kannada. */
+export const appLanguageSchema = z.enum(["en", "hi", "kn"]);
+export type AppLanguage = z.infer<typeof appLanguageSchema>;
 export type AuthProvider = z.infer<typeof authProviderSchema>;
 
 export const submissionStatusSchema = z.enum([

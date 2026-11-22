@@ -18,5 +18,6 @@ export function serializeUser(user: UserDocument): User {
           agreed_at: toIso(user.health_consent.agreed_at),
         }
       : null,
+    language: user.language ?? null,
   };
 }

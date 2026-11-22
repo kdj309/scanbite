@@ -1,6 +1,10 @@
 import { Injectable, Logger, UnauthorizedException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
-import type { AuthTokenResponse, MeResponse } from "@foodscanner/shared";
+import type {
+  AppLanguage,
+  AuthTokenResponse,
+  MeResponse,
+} from "@foodscanner/shared";
 import type { ClientSession } from "mongoose";
 import { Connection, Model, Types } from "mongoose";
 import { ObjectStorageService } from "../common/object-storage.service";
@@ -92,6 +96,17 @@ export class AccountService {
         },
         { new: true }
       )
+      .exec();
+    if (!user) {
+      throw new UnauthorizedException();
+    }
+    return { user: serializeUser(user) };
+  }
+
+  /** The language they chose in the app (design L-B). */
+  async setLanguage(userId: string, language: AppLanguage) {
+    const user = await this.users
+      .findByIdAndUpdate(userId, { $set: { language } }, { new: true })
       .exec();
     if (!user) {
       throw new UnauthorizedException();

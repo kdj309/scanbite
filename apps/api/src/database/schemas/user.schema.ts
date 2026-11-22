@@ -1,3 +1,4 @@
+import { appLanguageSchema, type AppLanguage } from "@foodscanner/shared";
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { HydratedDocument, SchemaTypes, Types } from "mongoose";
 
@@ -58,6 +59,10 @@ export class User {
     default: null,
   })
   health_consent!: { notice_version: string; agreed_at: Date } | null;
+
+  /** The app language they chose (design L-B), or null until they do. */
+  @Prop({ type: String, enum: appLanguageSchema.options, default: null })
+  language!: AppLanguage | null;
 
   created_at!: Date;
 }

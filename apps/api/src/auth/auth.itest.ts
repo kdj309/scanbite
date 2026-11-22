@@ -378,6 +378,18 @@ describe("auth (integration)", () => {
     });
   });
 
+  describe("language", () => {
+    it("starts unset and keeps the language they choose", async () => {
+      const account = await accounts.createAnonymous();
+      assert.equal(account.user.language, null);
+
+      const { user } = await accounts.setLanguage(account.user.id, "kn");
+
+      assert.equal(user.language, "kn");
+      assert.equal((await accounts.me(account.user.id)).user.language, "kn");
+    });
+  });
+
   describe("withdrawing consent", () => {
     it("erases everyone's health info and the consent, keeping the family", async () => {
       const account = await accounts.createAnonymous();
