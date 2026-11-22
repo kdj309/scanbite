@@ -250,7 +250,7 @@ function Scanner({
         <View style={styles.topBar}>
           <IconButton
             icon="close"
-            label="Close scanner"
+            label={t("scanner.close")}
             color={colors.onBrand}
             onPress={closeScreen}
           />
@@ -263,7 +263,7 @@ function Scanner({
           )}
           <IconButton
             icon="torch"
-            label={torch ? "Turn off the light" : "Turn on the light"}
+            label={torch ? t("scanner.lightOff") : t("scanner.lightOn")}
             accessibilityState={{ selected: torch }}
             color={torch ? colors.mango : colors.onBrand}
             onPress={() => setTorch((on) => !on)}
@@ -273,10 +273,10 @@ function Scanner({
         {scanning && (
           <View style={styles.hint}>
             <Text variant="h2" color="onBrand" style={styles.centered}>
-              Point at the barcode
+              {t("scanner.point")}
             </Text>
             <Text variant="caption" color="onBrand" style={styles.centered}>
-              It scans by itself — no button needed
+              {t("scanner.byItself")}
             </Text>
           </View>
         )}
@@ -289,7 +289,7 @@ function Scanner({
                 style={styles.typePill}
               >
                 <Text variant="label" color="onBrand">
-                  Type the barcode instead
+                  {t("scanner.type")}
                 </Text>
               </Pressable>
               <Pressable
@@ -298,7 +298,7 @@ function Scanner({
                 style={styles.noBarcode}
               >
                 <Text variant="label" color="onBrand" style={styles.underline}>
-                  No barcode? Check the label
+                  {t("scanner.noBarcode")}
                 </Text>
               </Pressable>
             </>
@@ -370,6 +370,7 @@ function Viewfinder({ scanning }: ViewfinderProps) {
 }
 
 function TypeBarcode({ onCancel, onLookUp }: TypeBarcodeProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState("");
   const barcode = parseBarcode(text);
@@ -382,8 +383,8 @@ function TypeBarcode({ onCancel, onLookUp }: TypeBarcodeProps) {
         ]}
       >
         <TextField
-          label="Barcode"
-          placeholder="The numbers under the bars"
+          label={t("scanner.barcode")}
+          placeholder={t("scanner.barcodeHint")}
           value={text}
           onChangeText={setText}
           keyboardType="number-pad"
@@ -393,11 +394,11 @@ function TypeBarcode({ onCancel, onLookUp }: TypeBarcodeProps) {
           onSubmitEditing={() => barcode && onLookUp(barcode)}
         />
         <Button
-          title="Look it up"
+          title={t("scanner.lookUp")}
           disabled={!barcode}
           onPress={() => barcode && onLookUp(barcode)}
         />
-        <Button title="Cancel" variant="link" onPress={onCancel} />
+        <Button title={t("scanner.cancel")} variant="link" onPress={onCancel} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -419,6 +420,7 @@ function LookupSheet({
   onRetry,
   onScanAnother,
 }: LookupSheetProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   return (
     <View style={styles.sheetHost}>
@@ -432,7 +434,7 @@ function LookupSheet({
         {state.kind === "looking" && (
           <View style={styles.row}>
             <ActivityIndicator color={colors.brand} />
-            <Text color="secondary">Looking up {barcode}…</Text>
+            <Text color="secondary">{t("scanner.looking", { barcode })}</Text>
           </View>
         )}
         {state.kind === "notFound" && (
@@ -440,24 +442,21 @@ function LookupSheet({
             <View style={styles.row}>
               <Bitey size={56} />
               <View style={styles.fill}>
-                <Text variant="h2">New product!</Text>
-                <Text variant="caption">
-                  We don’t know this one yet. Allow the camera to add it from
-                  its label.
-                </Text>
+                <Text variant="h2">{t("scanner.newProduct")}</Text>
+                <Text variant="caption">{t("scanner.newProductBody")}</Text>
               </View>
             </View>
-            <Button title="Scan another" onPress={onScanAnother} />
+            <Button title={t("scanner.scanAnother")} onPress={onScanAnother} />
           </>
         )}
         {state.kind === "error" && (
           <>
             <Text accessibilityRole="alert">
-              Couldn’t look that up. {state.message}
+              {t("scanner.lookupFailed", { message: state.message })}
             </Text>
-            <Button title="Try again" onPress={onRetry} />
+            <Button title={t("common.tryAgain")} onPress={onRetry} />
             <Button
-              title="Scan another"
+              title={t("scanner.scanAnother")}
               variant="link"
               onPress={onScanAnother}
             />
@@ -474,29 +473,37 @@ function CameraPermission({
   onAllow,
   onType,
 }: CameraPermissionProps) {
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.permission}>
-      <IconButton icon="close" label="Close scanner" onPress={closeScreen} />
+      <IconButton
+        icon="close"
+        label={t("scanner.close")}
+        onPress={closeScreen}
+      />
       <View style={styles.permissionBody}>
         <Bitey size={110} />
         <Text variant="h1" style={styles.centered}>
-          Let ScanBite use the camera
+          {t("scanner.cameraTitle")}
         </Text>
         <Text color="secondary" style={styles.centered}>
-          It reads barcodes. Nothing is recorded.
+          {t("scanner.cameraBody")}
         </Text>
       </View>
       <View style={styles.actions}>
         {permission.canAskAgain ? (
-          <Button title="Allow camera" onPress={() => void onAllow()} />
+          <Button
+            title={t("scanner.allowCamera")}
+            onPress={() => void onAllow()}
+          />
         ) : (
           <Button
-            title="Open Settings"
+            title={t("scanner.openSettings")}
             onPress={() => void Linking.openSettings()}
           />
         )}
         <Button
-          title="Type the barcode instead"
+          title={t("scanner.type")}
           variant="link"
           onPress={onType}
           style={styles.centerSelf}
