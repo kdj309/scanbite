@@ -25,6 +25,7 @@ import {
 import { hasHealthConsent, useMe } from "@/features/consent/api";
 import { askHealthConsent } from "@/features/consent/ask";
 import { HouseholdLoading } from "@/features/household/household-loading";
+import { LanguageRow } from "@/features/language/language-row";
 import { nameMissing } from "@/features/household/members";
 import {
   AgePicker,
@@ -157,6 +158,7 @@ function EditForm({ member }: EditFormProps) {
               onChange={(allergies) => update({ allergies })}
             />
           </View>
+          {self && <LanguageRow />}
           {self && (
             <LinkRow
               icon="lock"

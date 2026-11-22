@@ -18,6 +18,7 @@ import {
   Text,
 } from "@/components";
 import { useHousehold } from "@/features/household/api";
+import { LanguageRow } from "@/features/language/language-row";
 import { editLabel, openEdit } from "@/features/household/edit-link";
 import { HouseholdLoading } from "@/features/household/household-loading";
 import { MemberAvatar } from "@/features/household/member-avatar";
@@ -68,6 +69,7 @@ export default function Family() {
         ) : (
           <FamilyFull />
         )}
+        <LanguageRow />
         <LinkRow
           icon="lock"
           label="Privacy & data"

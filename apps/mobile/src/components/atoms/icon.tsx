@@ -62,6 +62,16 @@ const ICONS = {
       <Path d="M7 9.5V7a3 3 0 0 1 6 0v2.5" strokeWidth={1.8} />
     </>
   ),
+  /** Language (designs L-B, L-C). */
+  globe: (
+    <>
+      <Circle cx={10} cy={10} r={7} strokeWidth={1.8} />
+      <Path
+        d="M3 10h14M10 3c2 2 3 4.3 3 7s-1 5-3 7c-2-2-3-4.3-3-7s1-5 3-7z"
+        strokeWidth={1.8}
+      />
+    </>
+  ),
   /** "Works on a new phone too" (design 11). */
   phone: (
     <>

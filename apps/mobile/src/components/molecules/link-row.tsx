@@ -6,15 +6,17 @@ import { colors, radii, spacing } from "@/theme";
 export type LinkRowProps = {
   icon: IconName;
   label: string;
+  /** The current setting, before the chevron ("ಕನ್ನಡ"). */
+  value?: string;
   onPress: () => void;
 };
 
 /** A card that opens another screen: icon, label, chevron ("Privacy & data ›"). */
-export function LinkRow({ icon, label, onPress }: LinkRowProps) {
+export function LinkRow({ icon, label, value, onPress }: LinkRowProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
@@ -24,6 +26,7 @@ export function LinkRow({ icon, label, onPress }: LinkRowProps) {
       <Text variant="title" style={styles.label}>
         {label}
       </Text>
+      {value && <Text color="secondary">{value}</Text>}
       <Icon name="chevronRight" size={18} color={colors.brandText} />
     </Pressable>
   );

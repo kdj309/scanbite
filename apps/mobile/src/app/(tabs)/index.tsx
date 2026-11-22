@@ -11,6 +11,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Bitey, Button, DotPattern, Text } from "@/components";
 import { ScanCard } from "@/features/home/scan-card";
+import { useStoredLanguage } from "@/i18n/language-store";
 import { scanCardCopy } from "@/features/home/scan-copy";
 import { ScanFor } from "@/features/home/scan-for";
 import { SearchBar } from "@/features/home/search-bar";
@@ -43,6 +44,7 @@ import type {
 /** Scan, recent scans, and a nudge to finish the family (design S1). */
 export default function Home() {
   const setupSeen = useSetupSeen();
+  const language = useStoredLanguage();
   const household = useHousehold();
   const insets = useSafeAreaInsets();
   const [scanForId, setScanForId] = useState<string | undefined>();
@@ -52,7 +54,8 @@ export default function Home() {
     return <ActivityIndicator style={styles.fill} />;
   }
   if (setupSeen.data === false) {
-    return <Redirect href="/onboarding" />;
+    // A new phone chooses its language first (design L-B).
+    return <Redirect href={language.data ? "/onboarding" : "/language"} />;
   }
   if (household.data === undefined) {
     return <HouseholdLoading household={household} />;

@@ -7,8 +7,8 @@ import { rememberSetupSeen } from "@/features/onboarding/setup-seen";
 import { ignorePushError, refreshPushRegistration } from "@/features/push/push";
 import { signInWithGoogle } from "./google";
 
-/** Still true for the new account: the session (just saved) and setup. */
-const KEEP_ON_SWITCH = new Set(["session", "setup-seen"]);
+/** Still true for the new account: the session (just saved), setup, the language. */
+const KEEP_ON_SWITCH = new Set(["session", "setup-seen", "language"]);
 
 /**
  * "Continue with Google" (design 11). The API links Google to this phone's

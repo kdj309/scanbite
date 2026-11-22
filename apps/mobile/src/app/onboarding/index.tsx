@@ -1,4 +1,5 @@
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bitey, Button, DotPattern, Text } from "@/components";
@@ -7,6 +8,7 @@ import { colors, shadows, spacing } from "@/theme";
 
 /** Welcome: Bitey introduces itself, then set up the family or skip. */
 export default function Welcome() {
+  const { t } = useTranslation();
   const finishSetup = useFinishSetup();
 
   return (
@@ -18,21 +20,20 @@ export default function Welcome() {
         </View>
         <View style={styles.copy}>
           <Text variant="display" color="onBrand" style={styles.title}>
-            Hi, I’m Bitey!
+            {t("welcome.title")}
           </Text>
           <Text variant="bodyStrong" color="onBrand" style={styles.centered}>
-            I read food labels so you don’t have to — and I check them for
-            everyone you shop for.
+            {t("welcome.body")}
           </Text>
         </View>
         <View style={styles.actions}>
           <Button
-            title="Let’s set up my family"
+            title={t("welcome.setUp")}
             variant="mango"
             onPress={() => router.push("/onboarding/who")}
           />
           <Button
-            title="I’ll just scan for now"
+            title={t("welcome.justScan")}
             variant="link"
             onPress={() => void finishSetup("/")}
             style={styles.skip}
@@ -42,7 +43,7 @@ export default function Welcome() {
               Android only until iPhone sign-in is set up. */}
           {Platform.OS === "android" && (
             <Button
-              title="Used ScanBite before? Sign in"
+              title={t("welcome.signIn")}
               variant="link"
               onPress={() =>
                 router.push({
