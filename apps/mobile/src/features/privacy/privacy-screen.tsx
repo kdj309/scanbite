@@ -1,5 +1,12 @@
 import { router, Stack } from "expo-router";
-import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Alert,
+  Linking,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Icon, IconButton, LinkRow, Text } from "@/components";
 import { useMe, useWithdrawHealthConsent } from "@/features/consent/api";
@@ -7,7 +14,11 @@ import { askHealthConsent } from "@/features/consent/ask";
 import { PRIVACY_POLICY_URL } from "@/features/consent/consent-screen";
 import { colors, screenGutter, severityColors, spacing } from "@/theme";
 import { useDeleteAccount, useStartAgain } from "./api";
-import type { AccountDeletedProps, ConsentCardProps } from "./privacy.types";
+import type {
+  AccountCardProps,
+  AccountDeletedProps,
+  ConsentCardProps,
+} from "./privacy.types";
 
 /** The policy's "Contact and grievances" section. */
 const CONTACT_URL = `${PRIVACY_POLICY_URL}#contact`;
@@ -53,6 +64,14 @@ export function PrivacyScreen() {
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        {me.data && (
+          <>
+            <Text variant="label" color="secondary" style={styles.section}>
+              Account
+            </Text>
+            <AccountCard user={me.data.user} />
+          </>
+        )}
         <Text variant="label" color="secondary" style={styles.section}>
           Health info
         </Text>
@@ -95,6 +114,53 @@ export function PrivacyScreen() {
         />
       </View>
     </SafeAreaView>
+  );
+}
+
+/**
+ * Backed up with Google (and as whom), or not, with a way to do it
+ * (design 13b). No sign-out: in a scan-first app it would only start an
+ * empty account; Delete account is the way out.
+ */
+function AccountCard({ user }: AccountCardProps) {
+  if (user.auth_provider !== "anonymous") {
+    return (
+      <Card style={styles.card}>
+        <View style={styles.status}>
+          <View style={[styles.dot, styles.dotOn]}>
+            <Icon name="check" size={14} color={colors.onBrand} />
+          </View>
+          <Text variant="h2">Backed up</Text>
+        </View>
+        {user.email && (
+          <Text variant="caption" style={styles.indent}>
+            Signed in as {user.email}
+          </Text>
+        )}
+      </Card>
+    );
+  }
+  return (
+    <Card style={styles.card}>
+      <View style={styles.status}>
+        <View style={[styles.dot, styles.dotWarn]}>
+          <Icon name="exclaim" size={14} color={colors.ink} />
+        </View>
+        <Text variant="h2">Not backed up</Text>
+      </View>
+      <Text variant="caption" style={styles.indent}>
+        Reinstalling loses your family
+      </Text>
+      {/* Android only until iPhone sign-in is set up. */}
+      {Platform.OS === "android" && (
+        <Button
+          title="Back up with Google"
+          variant="link"
+          onPress={() => router.push("/sign-in")}
+          style={styles.indent}
+        />
+      )}
+    </Card>
   );
 }
 
@@ -227,6 +293,7 @@ const styles = StyleSheet.create({
   },
   dotOn: { backgroundColor: severityColors.green.solid },
   dotOff: { backgroundColor: colors.inkSecondary },
+  dotWarn: { backgroundColor: severityColors.yellow.solid },
   dotBig: {
     width: 64,
     height: 64,

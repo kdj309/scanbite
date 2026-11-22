@@ -1,3 +1,5 @@
+import type { Href } from "expo-router";
+
 /** What the API needs from a Google sign-in (POST /auth/google). */
 export interface GoogleIdentity {
   idToken: string;
@@ -13,6 +15,17 @@ export interface SignInPerk {
 
 export interface SignedInProps {
   email: string | undefined;
+  /** Where "next" goes, and what its button says. */
+  next: Href;
+  nextLabel: string;
+}
+
+/** Route params for /sign-in. `from: "welcome"`: opened over the welcome
+ *  by someone reinstalling, so "Not now" goes back there. */
+export type SignInParams = { from?: "welcome" };
+
+export interface SignInScreenProps {
+  fromWelcome: boolean;
 }
 
 export interface GoogleButtonProps {

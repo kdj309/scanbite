@@ -16,6 +16,7 @@ import type {
   GoogleButtonProps,
   SignedInProps,
   SignInPerk,
+  SignInScreenProps,
 } from "./auth.types";
 
 const PERKS: readonly SignInPerk[] = [
@@ -29,10 +30,12 @@ const PERKS: readonly SignInPerk[] = [
  * before a first scan. Google only for now; Apple joins on iPhone with the
  * Apple developer account.
  */
-export function SignInScreen() {
+export function SignInScreen({ fromWelcome }: SignInScreenProps) {
   const signIn = useGoogleSignIn();
   const done = signIn.data != null;
-  const leave = () => router.replace("/");
+  const leave = () => (fromWelcome ? router.back() : router.replace("/"));
+  // From the welcome, a new Google account has no family yet: set it up.
+  const newFromWelcome = fromWelcome && !signIn.data?.account_switched;
 
   let title = "Back up your family";
   let subtitle = "So nothing is lost if you change phones.";
@@ -73,7 +76,11 @@ export function SignInScreen() {
       </View>
       <SafeAreaView edges={["bottom"]} style={styles.sheet}>
         {done ? (
-          <SignedIn email={signIn.data?.user.email} />
+          <SignedIn
+            email={signIn.data?.user.email}
+            next={newFromWelcome ? "/onboarding/who" : "/"}
+            nextLabel={newFromWelcome ? "Set up my family" : "Start scanning"}
+          />
         ) : (
           <>
             <View style={styles.perks}>
@@ -122,7 +129,7 @@ function signInError(error: Error): string {
     : "Couldn’t sign in. Please try again.";
 }
 
-function SignedIn({ email }: SignedInProps) {
+function SignedIn({ email, next, nextLabel }: SignedInProps) {
   return (
     <View style={styles.signedIn}>
       <View style={styles.tick}>
@@ -135,8 +142,8 @@ function SignedIn({ email }: SignedInProps) {
         Your family will be here on any phone you sign in on.
       </Text>
       <Button
-        title="Start scanning"
-        onPress={() => router.replace("/")}
+        title={nextLabel}
+        onPress={() => router.replace(next)}
         style={styles.start}
       />
     </View>

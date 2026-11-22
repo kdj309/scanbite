@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Bitey, Button, DotPattern, Text } from "@/components";
 import { useFinishSetup } from "@/features/onboarding/setup-seen";
@@ -38,6 +38,22 @@ export default function Welcome() {
             style={styles.skip}
             textColor="onBrand"
           />
+          {/* For someone reinstalling: their family comes back (design 0d).
+              Android only until iPhone sign-in is set up. */}
+          {Platform.OS === "android" && (
+            <Button
+              title="Used ScanBite before? Sign in"
+              variant="link"
+              onPress={() =>
+                router.push({
+                  pathname: "/sign-in",
+                  params: { from: "welcome" },
+                })
+              }
+              style={styles.signIn}
+              textColor="onBrand"
+            />
+          )}
         </View>
       </SafeAreaView>
     </View>
@@ -67,4 +83,5 @@ const styles = StyleSheet.create({
   centered: { textAlign: "center" },
   actions: { alignSelf: "stretch", gap: 10, marginTop: spacing.lg },
   skip: { alignSelf: "center" },
+  signIn: { alignSelf: "center", marginTop: spacing.md, opacity: 0.85 },
 });
