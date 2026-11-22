@@ -9,6 +9,7 @@ import {
 import { Icon, Text } from "@/components";
 import { colors } from "@/theme";
 import type { SwipeToRemoveProps } from "./scans.types";
+import { useTranslation } from "react-i18next";
 
 const REMOVE_WIDTH = 96;
 
@@ -24,6 +25,7 @@ export function SwipeToRemove({
   label,
   children,
 }: SwipeToRemoveProps) {
+  const { t } = useTranslation();
   const [swipe] = useState(createSwipe);
   useEffect(() => swipe.onSettle(onOpenChange), [swipe, onOpenChange]);
   useEffect(() => swipe.settle(open), [swipe, open]);
@@ -41,7 +43,7 @@ export function SwipeToRemove({
       >
         <Icon name="trash" size={20} color={colors.onBrand} />
         <Text variant="label" color="onBrand">
-          Remove
+          {t("scans.remove")}
         </Text>
       </Pressable>
       <Animated.View

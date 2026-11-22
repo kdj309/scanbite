@@ -12,8 +12,6 @@ export interface OptionAvatarProps {
 /** One "Who do you shop for?" tile. */
 export interface WhoOption {
   relationship: Relationship;
-  title: string;
-  subtitle: string;
   initials?: string;
   icon?: "heart";
 }

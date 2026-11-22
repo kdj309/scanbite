@@ -10,6 +10,9 @@ import {
   stepCopy,
   type DraftPerson,
 } from "./model";
+import { i18n } from "@/i18n/i18n";
+
+const t = i18n.t;
 
 jest.mock("expo-crypto", () => ({
   randomUUID: () => "6f1c2b9e-4d3a-4c55-9b7e-2a8f0c1d3e4f",
@@ -130,7 +133,7 @@ describe("consent for someone else's details (design 8c)", () => {
       ageBand: "0–12",
     };
     expect(consentBasis(aarav)).toBe("guardian");
-    expect(permissionText(aarav)).toBe("I'm Aarav's parent or guardian");
+    expect(permissionText(aarav, t)).toBe("I'm Aarav's parent or guardian");
     expect(consentBasis({ ...newPerson("child"), name: "Riya" })).toBe(
       "guardian"
     );
@@ -143,7 +146,7 @@ describe("consent for someone else's details (design 8c)", () => {
       ageBand: "60+",
     };
     expect(consentBasis(amma)).toBe("member_agreed");
-    expect(permissionText(amma)).toBe(
+    expect(permissionText(amma, t)).toBe(
       "Amma has agreed to me adding their health info"
     );
     const grown: DraftPerson = {
@@ -178,11 +181,11 @@ describe("consent for someone else's details (design 8c)", () => {
 
 describe("stepCopy", () => {
   it("speaks to you for 'Me' and uses the name for others", () => {
-    expect(stepCopy(newPerson("self")).conditionsTitle).toBe(
+    expect(stepCopy(newPerson("self"), t).conditionsTitle).toBe(
       "Do you have any of these?"
     );
     expect(
-      stepCopy({ ...newPerson("parent"), name: "Papa" }).conditionsTitle
+      stepCopy({ ...newPerson("parent"), name: "Papa" }, t).conditionsTitle
     ).toBe("Does Papa have any of these?");
   });
 });

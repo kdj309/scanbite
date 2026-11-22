@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type {
   AlternativesResponse,
   HouseholdMember,
@@ -34,12 +35,14 @@ import type {
   ThumbProps,
 } from "./better-options.types";
 import { STORE_NAMES } from "./verdict-screen";
+import { useTranslation } from "react-i18next";
 
 /**
  * Healthier swaps for a flagged product (design S4): Safe ones with where
  * to buy, then "Better, not perfect" (design 4a).
  */
 export function BetterOptionsScreen({ barcode }: BetterOptionsScreenProps) {
+  const { t } = useTranslation();
   const options = useBetterOptions(barcode);
   const product = useProduct(barcode);
   const household = useHousehold();
@@ -51,7 +54,7 @@ export function BetterOptionsScreen({ barcode }: BetterOptionsScreenProps) {
       onBack={closeScreen}
       header={
         <Text variant="h1" color="onBrand" accessibilityRole="header">
-          {title(options.data, household.data?.members ?? [])}
+          {title(options.data, household.data?.members ?? [], t)}
         </Text>
       }
     >
@@ -129,14 +132,15 @@ function BetterOptionsList({ options, severity }: BetterOptionsListProps) {
 /** "Better for Papa", "Better for Amma & Papa"; plain while loading. */
 function title(
   options: AlternativesResponse | undefined,
-  members: readonly HouseholdMember[]
+  members: readonly HouseholdMember[],
+  t: TFunction
 ): string {
   const names = (options?.for_member_ids ?? [])
     .map((id) => members.find((member) => member.id === id))
     .filter((member): member is HouseholdMember => member !== undefined)
-    .map(sentenceName);
-  if (names.length === 0) return "Better options";
-  return `Better for ${joinNames(names, "&")}`;
+    .map((member) => sentenceName(member, t));
+  if (names.length === 0) return t("better.title");
+  return t("better.titleFor", { names: joinNames(names, t("scans.amp")) });
 }
 
 /** The scanned product these replace, with its verdict. */

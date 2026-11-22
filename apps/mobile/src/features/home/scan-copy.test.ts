@@ -1,5 +1,8 @@
 import type { HouseholdMember } from "@foodscanner/shared";
 import { scanCardCopy } from "./scan-copy";
+import { i18n } from "@/i18n/i18n";
+
+const t = i18n.t;
 
 function member(fields: Partial<HouseholdMember>): HouseholdMember {
   return {
@@ -22,15 +25,15 @@ const papa = member({
 
 describe("scanCardCopy", () => {
   it("is a plain scan while nobody has conditions", () => {
-    expect(scanCardCopy([]).title).toBe("Scan a product");
+    expect(scanCardCopy([], t).title).toBe("Scan a product");
   });
 
   it("names the one person and what's checked for them", () => {
-    expect(scanCardCopy([papa])).toEqual({
+    expect(scanCardCopy([papa], t)).toEqual({
       title: "Scan for Papa",
-      subtitle: "Checks Papa's Sugar and BP",
+      subtitle: "Checks Papa’s Sugar and BP",
     });
-    expect(scanCardCopy([member({ allergies: ["peanuts"] })]).subtitle).toBe(
+    expect(scanCardCopy([member({ allergies: ["peanuts"] })], t).subtitle).toBe(
       "Checks your allergies"
     );
   });
@@ -38,14 +41,14 @@ describe("scanCardCopy", () => {
   it("counts a bigger family instead of listing everyone", () => {
     const amma = member({ name: "Amma", relationship: "parent" });
     const riya = member({ name: "Riya", relationship: "child" });
-    expect(scanCardCopy([amma, papa, riya]).subtitle).toBe(
+    expect(scanCardCopy([amma, papa, riya], t).subtitle).toBe(
       "One scan checks all 3 of you together"
     );
   });
 
   it("checks everyone together in one scan", () => {
     const amma = member({ name: "Amma", relationship: "parent" });
-    expect(scanCardCopy([amma, papa])).toEqual({
+    expect(scanCardCopy([amma, papa], t)).toEqual({
       title: "Scan for everyone",
       subtitle: "One scan checks Amma and Papa together",
     });

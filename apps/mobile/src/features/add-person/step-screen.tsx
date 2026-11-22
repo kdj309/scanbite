@@ -16,6 +16,7 @@ import {
   Text,
 } from "@/components";
 import { screenGutter, spacing } from "@/theme";
+import { useTranslation } from "react-i18next";
 
 /** Who, about, conditions, allergies. */
 const SETUP_STEPS = 4;
@@ -43,6 +44,7 @@ export function StepScreen({
   nextDisabled = false,
   saving = false,
 }: StepScreenProps) {
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.safe} behavior="padding">
@@ -63,7 +65,7 @@ export function StepScreen({
         <View style={styles.footer}>
           <IconButton
             icon="chevronLeft"
-            label="Back"
+            label={t("common.back")}
             variant="outline"
             onPress={() => router.back()}
           />

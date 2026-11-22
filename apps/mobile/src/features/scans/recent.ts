@@ -1,5 +1,5 @@
+import type { TFunction } from "i18next";
 import type { HouseholdMember, Scan, Severity } from "@foodscanner/shared";
-import { SEVERITY_WORDS } from "@/components";
 import { hasHealthProfile } from "@/features/household/members";
 import type { VerdictRings } from "./scans.types";
 
@@ -65,94 +65,103 @@ export function ringsFor(checked: readonly CheckedVerdict[]): VerdictRings {
 /** "Avoid for Papa · Caution for Amma", worst first. */
 export function scanSummary(
   scan: Scan,
-  checked: readonly CheckedVerdict[]
+  checked: readonly CheckedVerdict[],
+  t: TFunction
 ): string {
   if (!scan.found || scan.severity === null) {
-    return "Not found";
+    return t("scans.notFound");
   }
   if (unread(scan)) {
-    return "Couldn’t read the label";
+    return t("scans.unread");
   }
   if (checked.length === 0) {
-    return `${SEVERITY_WORDS[scan.severity]} in general`;
+    return t("scans.general", { severity: t(`severity.${scan.severity}`) });
   }
-  return verdictSummary(checked);
+  return verdictSummary(checked, t);
 }
 
 /** "Avoid for Papa · Caution for Amma", or "Safe for everyone". */
-export function verdictSummary(checked: readonly CheckedVerdict[]): string {
+export function verdictSummary(
+  checked: readonly CheckedVerdict[],
+  t: TFunction
+): string {
   const parts = (["red", "yellow"] as const).flatMap((severity) => {
     const names = checked
       .filter((verdict) => verdict.severity === severity)
-      .map(({ member }) => sentenceName(member));
+      .map(({ member }) => sentenceName(member, t));
     if (names.length === 0) {
       return [];
     }
-    return [`${SEVERITY_WORDS[severity]} for ${who(names, checked.length)}`];
+    return [
+      t("scans.verdictFor", {
+        severity: t(`severity.${severity}`),
+        who: who(names, checked.length, t),
+      }),
+    ];
   });
   if (parts.length > 0) {
     return parts.join(" · ");
   }
   return checked.length === 1
-    ? `Safe for ${sentenceName(checked[0].member)}`
-    : "Safe for everyone";
+    ? t("scans.verdictFor", {
+        severity: t("severity.green"),
+        who: sentenceName(checked[0].member, t),
+      })
+    : t("scans.safeForAll");
 }
 
 /** "Papa", "both", "everyone" or "Amma & Papa". */
-function who(names: string[], checkedCount: number): string {
+function who(names: string[], checkedCount: number, t: TFunction): string {
   if (names.length === checkedCount && checkedCount > 1) {
-    return checkedCount === 2 ? "both" : "everyone";
+    return checkedCount === 2 ? t("scans.both") : t("scans.everyone");
   }
-  return joinNames(names, "&");
+  return joinNames(names, t("scans.amp"));
 }
 
 /** Mid-sentence: "for you", "for Papa". */
 export function sentenceName(
-  member: Pick<HouseholdMember, "relationship" | "name">
+  member: Pick<HouseholdMember, "relationship" | "name">,
+  t: TFunction
 ): string {
-  return member.relationship === "self" ? "you" : member.name;
+  return member.relationship === "self" ? t("scans.you") : member.name;
 }
 
 /** "Amma", "Amma and Papa", "Amma, Papa and you". */
-export function joinNames(names: readonly string[], and = "and"): string {
+export function joinNames(names: readonly string[], and: string): string {
   return names.length <= 1
     ? names.join("")
     : `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
 }
 
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-/** "Just now", "5 min ago", "3 hr ago", "Yesterday", "12 Oct". */
-export function timeAgo(iso: string, now: Date = new Date()): string {
+/**
+ * "Just now", "5 min ago", "3 hr ago", "Yesterday", "12 Oct": older dates
+ * in the app language's own month names.
+ */
+export function timeAgo(
+  iso: string,
+  t: TFunction,
+  language: string,
+  now: Date = new Date()
+): string {
   const then = new Date(iso);
   const minutes = Math.floor((now.getTime() - then.getTime()) / 60_000);
   if (minutes < 1) {
-    return "Just now";
+    return t("scans.justNow");
   }
   if (minutes < 60) {
-    return `${minutes} min ago`;
+    return t("scans.minAgo", { count: minutes });
   }
   const days = calendarDaysBetween(then, now);
   if (days === 0) {
-    return `${Math.floor(minutes / 60)} hr ago`;
+    return t("scans.hrAgo", { count: Math.floor(minutes / 60) });
   }
   if (days === 1) {
-    return "Yesterday";
+    return t("scans.yesterday");
   }
-  return `${then.getDate()} ${MONTHS[then.getMonth()]}`;
+  return then.toLocaleDateString(`${language}-IN`, {
+    day: "numeric",
+    month: "short",
+  });
 }
 
 function calendarDaysBetween(earlier: Date, later: Date): number {

@@ -25,6 +25,7 @@ import type {
   LabelSection,
   NutrientTilesProps,
 } from "./decided.types";
+import { useTranslation } from "react-i18next";
 
 /**
  * How we decided, for one product and one person (design 12a): what we
@@ -106,6 +107,7 @@ function Title() {
 
 /** Who it's for and where the facts came from. */
 function DecidedHeader({ productName, person, source }: DecidedHeaderProps) {
+  const { t } = useTranslation();
   const isSelf = person?.relationship === "self";
   return (
     <>
@@ -122,8 +124,10 @@ function DecidedHeader({ productName, person, source }: DecidedHeaderProps) {
           </View>
           <Text variant="label" numberOfLines={1} style={styles.shrink}>
             {[
-              isSelf ? "For you" : `For ${person.name}`,
-              ...healthChecks(person),
+              isSelf
+                ? t("verdict.forYou")
+                : t("verdict.forName", { name: person.name }),
+              ...healthChecks(person, t),
             ].join(" · ")}
           </Text>
         </View>

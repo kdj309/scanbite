@@ -1,5 +1,4 @@
 import {
-  HEALTH_CONDITION_SHORT_LABELS,
   MAX_HOUSEHOLD_MEMBERS,
   type HouseholdMember,
 } from "@foodscanner/shared";
@@ -29,6 +28,7 @@ import type {
   MemberCardProps,
   ProgressRingProps,
 } from "@/features/household/household.types";
+import { useTranslation } from "react-i18next";
 
 /** Everyone in the family, each with an edit button (design 8). */
 export default function Family() {
@@ -93,14 +93,15 @@ function progressMessage(next: HouseholdMember | undefined): string {
 }
 
 function MemberCard({ member }: MemberCardProps) {
+  const { t } = useTranslation();
   return (
     <Card style={styles.card}>
       <MemberAvatar member={member} size={48} />
       <View style={styles.cardText}>
-        <Text variant="h2">{listName(member)}</Text>
+        <Text variant="h2">{listName(member, t)}</Text>
         <View style={styles.chips}>
           {member.conditions.map((code) => (
-            <Chip key={code} label={HEALTH_CONDITION_SHORT_LABELS[code]} />
+            <Chip key={code} label={t(`conditions.${code}.short`)} />
           ))}
           {/* Allergies get no chips (too many); conditions can still be added. */}
           {member.conditions.length === 0 && (
@@ -117,7 +118,7 @@ function MemberCard({ member }: MemberCardProps) {
       </View>
       <IconButton
         icon="pencil"
-        label={editLabel(member)}
+        label={editLabel(member, t)}
         color={colors.brandText}
         onPress={() => openEdit(member)}
       />

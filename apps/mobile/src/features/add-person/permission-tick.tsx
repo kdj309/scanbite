@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon, Text } from "@/components";
 import { colors, radii, severityColors } from "@/theme";
 import type { PermissionTickProps } from "./add-person.types";
+import { useTranslation } from "react-i18next";
 
 /**
  * "I'm Aarav's parent or guardian" (design 8c): confirmed once, when a
@@ -14,6 +15,7 @@ export function PermissionTick({
   onToggle,
   asked,
 }: PermissionTickProps) {
+  const { t } = useTranslation();
   const prompting = asked && !checked;
   return (
     <View style={styles.wrap}>
@@ -38,7 +40,7 @@ export function PermissionTick({
         <View style={styles.prompt} accessibilityRole="alert">
           <Icon name="exclaim" size={14} color={severityColors.yellow.onTint} />
           <Text variant="label" style={styles.promptText}>
-            Tick this to add their health info
+            {t("setup.permission.prompt")}
           </Text>
         </View>
       )}

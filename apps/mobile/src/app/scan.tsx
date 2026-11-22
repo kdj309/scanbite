@@ -45,6 +45,7 @@ import type {
   TypeBarcodeProps,
   ViewfinderProps,
 } from "@/features/scanner/scanner.types";
+import { useTranslation } from "react-i18next";
 
 /** A label being sent and read: a new product's, or with no barcode, a
  *  label check's (design 2d). */
@@ -80,6 +81,7 @@ function Scanner({
   permission,
   onAllow,
 }: ScannerProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const household = useHousehold();
   const [torch, setTorch] = useState(false);
@@ -255,7 +257,7 @@ function Scanner({
           {member && (
             <View style={styles.forChip}>
               <Text variant="label" color="onBrand">
-                For {sentenceName(member)}
+                {t("verdict.forName", { name: sentenceName(member, t) })}
               </Text>
             </View>
           )}

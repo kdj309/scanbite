@@ -11,14 +11,16 @@ import {
   spacing,
 } from "@/theme";
 import type { ScanCardProps } from "./home.types";
+import { useTranslation } from "react-i18next";
 
 /** Home's big scan button (design S1): who it checks, then "Open scanner". */
 export function ScanCard({ title, subtitle, memberId }: ScanCardProps) {
+  const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}. ${subtitle}`}
-      accessibilityHint="Opens the scanner"
+      accessibilityHint={t("home.opensScanner")}
       onPress={() =>
         router.push({
           pathname: "/scan",
@@ -38,7 +40,7 @@ export function ScanCard({ title, subtitle, memberId }: ScanCardProps) {
           </View>
           <View style={[styles.button, pressed && styles.buttonPressed]}>
             <Text variant="button" color="onBrand">
-              Open scanner
+              {t("home.openScanner")}
             </Text>
           </View>
         </>

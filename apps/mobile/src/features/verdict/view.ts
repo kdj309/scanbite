@@ -5,7 +5,8 @@ import type {
   Severity,
   VerdictReason,
 } from "@foodscanner/shared";
-import { SEVERITY_WORDS, type VerdictTone } from "@/components";
+import type { TFunction } from "i18next";
+import type { VerdictTone } from "@/components";
 import { healthChecks } from "@/features/household/members";
 import { joinNames, sentenceName } from "@/features/scans/recent";
 import type { FlagGroup } from "./verdict.types";
@@ -71,13 +72,14 @@ export function defaultSelection(
 /** "See it for": All, then everyone in household order. */
 export function personOptions(
   result: ProductFoundResponse,
-  members: readonly HouseholdMember[]
+  members: readonly HouseholdMember[],
+  t: TFunction
 ): PersonOption[] {
   return [
-    { id: ALL, name: "All", severity: result.overall.severity },
+    { id: ALL, name: t("verdict.all"), severity: result.overall.severity },
     ...people(result, members).map(({ member, verdict }): PersonOption => ({
       id: member.id,
-      name: member.relationship === "self" ? "You" : member.name,
+      name: member.relationship === "self" ? t("common.you") : member.name,
       severity: verdict.has_health_profile ? verdict.verdict.severity : "none",
     })),
   ];
@@ -86,20 +88,21 @@ export function personOptions(
 export function verdictView(
   result: ProductFoundResponse,
   members: readonly HouseholdMember[],
-  selected: string
+  selected: string,
+  t: TFunction
 ): VerdictView {
   const everyone = people(result, members);
   const person = everyone.find(({ member }) => member.id === selected);
   if (person) {
     return person.verdict.has_health_profile
-      ? personView(person)
-      : notCheckedView(person);
+      ? personView(person, t)
+      : notCheckedView(person, t);
   }
   const checked = everyone.filter(({ verdict }) => verdict.has_health_profile);
   if (checked.length === 0) {
-    return generalView(result, everyone);
+    return generalView(result, everyone, t);
   }
-  return allView(result, checked, everyone.length);
+  return allView(result, checked, everyone.length, t);
 }
 
 const isFlag = (reason: VerdictReason) => reason.kind === "flag";
@@ -109,8 +112,10 @@ const isFlag = (reason: VerdictReason) => reason.kind === "flag";
  * one of them is a flag. Things we couldn't check aren't flags, so on their
  * own they read "Couldn't check" (never "Also flagged" under a Safe).
  */
-function moreTitle(rest: readonly VerdictReason[]): string {
-  return rest.some(isFlag) ? "Also flagged" : "Couldn’t check";
+function moreTitle(rest: readonly VerdictReason[], t: TFunction): string {
+  return rest.some(isFlag)
+    ? t("verdict.alsoFlagged")
+    : t("verdict.couldntCheck");
 }
 
 /** A flag keeps its severity; a gap we couldn't check reads as caution. */
@@ -122,24 +127,30 @@ function asItem(reason: VerdictReason): MoreItem {
   };
 }
 
-function personView({ member, verdict }: Person): VerdictView {
+function personView({ member, verdict }: Person, t: TFunction): VerdictView {
   const { severity, reasons } = verdict.verdict;
-  const name = sentenceName(member);
-  const checks = healthChecks(member);
+  const name = sentenceName(member, t);
+  const checks = healthChecks(member, t);
   const base = {
     severity,
-    badge: `${SEVERITY_WORDS[severity]} for ${name}`,
-    checkedFor: `Checked for ${name} · ${shortList(checks)}`,
+    badge: t("scans.verdictFor", {
+      severity: t(`severity.${severity}`),
+      who: name,
+    }),
+    checkedFor: t("verdict.checkedForNamed", {
+      name,
+      checks: shortList(checks),
+    }),
   };
   const [main, ...rest] = reasons;
   if (main && isFlag(main)) {
     return {
       ...base,
-      reasonLabel: "Main reason",
+      reasonLabel: t("verdict.mainReason"),
       title: main.label,
       line: main.text,
       whyRuleId: main.rule_id,
-      more: { title: moreTitle(rest), items: rest.map(asItem).filter(once) },
+      more: { title: moreTitle(rest, t), items: rest.map(asItem).filter(once) },
       flagged: true,
     };
   }
@@ -147,17 +158,20 @@ function personView({ member, verdict }: Person): VerdictView {
     // A Caution with no flag: only things we couldn't check (design 2b).
     return {
       ...base,
-      ...gapsCard(reasons),
-      more: whatWeChecked(verdict),
+      ...gapsCard(reasons, t),
+      more: whatWeChecked(verdict, t),
       flagged: true,
     };
   }
   return {
     ...base,
-    reasonLabel: "Result",
-    title: "Nothing flagged",
-    line: `Nothing here conflicts with ${possessive(member)} ${joinNames(checks)}.`,
-    more: whatWeChecked(verdict),
+    reasonLabel: t("verdict.result"),
+    title: t("verdict.nothingFlagged"),
+    line: t("verdict.noConflict", {
+      whose: possessive(member, t),
+      checks: joinNames(checks, t("common.and")),
+    }),
+    more: whatWeChecked(verdict, t),
     flagged: false,
   };
 }
@@ -169,55 +183,71 @@ function personView({ member, verdict }: Person): VerdictView {
 function familyBadge(
   severity: Severity,
   checked: readonly Person[],
-  familySize: number
+  familySize: number,
+  t: TFunction
 ): string {
   const who = checked.filter(
     ({ verdict }) => verdict.verdict.severity === severity
   );
-  const word = SEVERITY_WORDS[severity];
+  const word = t(`severity.${severity}`);
   if (who.length === 1) {
-    return `${word} for ${sentenceName(who[0].member)}`;
+    return t("scans.verdictFor", {
+      severity: word,
+      who: sentenceName(who[0].member, t),
+    });
   }
   return who.length === familySize
-    ? `${word} for everyone`
-    : `${word} for ${who.length} people`;
+    ? t("verdict.forEveryone", { severity: word })
+    : t("verdict.forCount", { severity: word, count: who.length });
 }
 
 /**
  * "Couldn't check everything": names what wasn't on the label, never
  * "Nothing flagged" next to a Caution (design 2b).
  */
-function gapsCard(reasons: readonly VerdictReason[], suffix = "") {
+function gapsCard(
+  reasons: readonly VerdictReason[],
+  t: TFunction,
+  nothingElse = false
+) {
   const topics = reasons
     .filter((reason) => reason.kind === "unchecked")
     .map((reason) => reason.label.replace(/ not checked$/i, "").toLowerCase())
     .filter((topic, i, all) => all.indexOf(topic) === i);
-  const one = topics.length === 1;
+  const line =
+    topics.length === 0
+      ? t("verdict.someUnchecked")
+      : capitalize(
+          t("verdict.notOnLabel", {
+            topics: joinNames(topics, t("common.and")),
+            count: topics.length,
+          })
+        );
   return {
-    reasonLabel: "Result",
-    title: "Couldn’t check everything",
-    line:
-      topics.length === 0
-        ? "Some of this label couldn’t be checked."
-        : capitalize(
-            `${joinNames(topics)} ${one ? "wasn’t" : "weren’t"} on the label, so I couldn’t check ${one ? "it" : "them"}.${suffix}`
-          ),
+    reasonLabel: t("verdict.result"),
+    title: t("verdict.couldntCheckAll"),
+    line: nothingElse ? `${line} ${t("verdict.nothingElse")}` : line,
   };
 }
 
-function notCheckedView({ member, verdict }: Person): VerdictView {
+function notCheckedView(
+  { member, verdict }: Person,
+  t: TFunction
+): VerdictView {
   const self = member.relationship === "self";
   return {
     severity: "none",
-    badge: self ? "Analyze for you" : `Analyze for ${member.name}`,
-    checkedFor: `Not checked for ${sentenceName(member)} yet`,
-    reasonLabel: "Personal check",
-    title: "No conditions added yet",
+    badge: self
+      ? t("verdict.analyzeYou")
+      : t("verdict.analyzeNamed", { name: member.name }),
+    checkedFor: t("verdict.notCheckedFor", { name: sentenceName(member, t) }),
+    reasonLabel: t("verdict.personalCheck"),
+    title: t("verdict.noConditions"),
     line: self
-      ? "Tell me about your health and I’ll check this for you too."
-      : `Add ${member.name}’s conditions and I’ll check this for them too.`,
+      ? t("verdict.tellMeYou")
+      : t("verdict.addTheirs", { name: member.name }),
     more: {
-      title: "General check",
+      title: t("verdict.generalCheck"),
       items: verdict.verdict.reasons.map(asItem).filter(once),
     },
     addConditionsFor: member,
@@ -228,7 +258,8 @@ function notCheckedView({ member, verdict }: Person): VerdictView {
 /** Nobody has conditions yet: the general verdict, and a nudge to set up. */
 function generalView(
   result: ProductFoundResponse,
-  everyone: readonly Person[]
+  everyone: readonly Person[],
+  t: TFunction
 ): VerdictView {
   const severity = result.overall.severity;
   // Without conditions everyone gets the same, general verdict.
@@ -238,11 +269,11 @@ function generalView(
   if (severity !== "green" && !(main && isFlag(main))) {
     return {
       severity,
-      badge: `${SEVERITY_WORDS[severity]} in general`,
-      checkedFor: "Not checked for your family yet",
-      ...gapsCard(reasons),
+      badge: t("scans.general", { severity: t(`severity.${severity}`) }),
+      checkedFor: t("verdict.notCheckedFamily"),
+      ...gapsCard(reasons, t),
       more: {
-        title: "What we checked",
+        title: t("verdict.whatWeChecked"),
         items: reasons.map(asItem).filter(once),
       },
       addConditionsFor: self?.member,
@@ -255,13 +286,16 @@ function generalView(
   const others = lead ? rest : reasons;
   return {
     severity,
-    badge: `${SEVERITY_WORDS[severity]} in general`,
-    checkedFor: "Not checked for your family yet",
-    reasonLabel: "General check",
-    title: lead?.label ?? "Nothing flagged",
-    line: lead?.text ?? "Nothing of general concern.",
+    badge: t("scans.general", { severity: t(`severity.${severity}`) }),
+    checkedFor: t("verdict.notCheckedFamily"),
+    reasonLabel: t("verdict.generalCheck"),
+    title: lead?.label ?? t("verdict.nothingFlagged"),
+    line: lead?.text ?? t("verdict.nothingGeneral"),
     whyRuleId: lead?.rule_id,
-    more: { title: moreTitle(others), items: others.map(asItem).filter(once) },
+    more: {
+      title: moreTitle(others, t),
+      items: others.map(asItem).filter(once),
+    },
     addConditionsFor: self?.member,
     flagged: severity !== "green",
   };
@@ -270,17 +304,18 @@ function generalView(
 function allView(
   result: ProductFoundResponse,
   checked: readonly Person[],
-  familySize: number
+  familySize: number,
+  t: TFunction
 ): VerdictView {
   const severity = result.overall.severity;
-  const names = checked.map(({ member }) => sentenceName(member));
+  const names = checked.map(({ member }) => sentenceName(member, t));
   const base = {
     severity,
-    badge: familyBadge(severity, checked, familySize),
+    badge: familyBadge(severity, checked, familySize, t),
     checkedFor:
       checked.length > 2
-        ? `Checked for ${checked.length} people`
-        : `Checked for ${joinNames(names, "&")}`,
+        ? t("scans.checkedForCount", { count: checked.length })
+        : t("scans.checkedFor", { names: joinNames(names, t("scans.amp")) }),
   };
   // Others can tie the overall member's severity with a real flag while
   // the overall member has only gaps: look at everyone at that level.
@@ -295,9 +330,9 @@ function allView(
     .flatMap(({ verdict }) => verdict.verdict.reasons)
     .find(isFlag);
   const everyonesChecks = {
-    title: "What we checked",
+    title: t("verdict.whatWeChecked"),
     items: checked
-      .flatMap(({ verdict }) => whatWeChecked(verdict).items)
+      .flatMap(({ verdict }) => whatWeChecked(verdict, t).items)
       .filter(once),
   };
   if (severity !== "green" && !main) {
@@ -305,7 +340,8 @@ function allView(
       ...base,
       ...gapsCard(
         checked.flatMap(({ verdict }) => verdict.verdict.reasons),
-        " Nothing else was flagged."
+        t,
+        true
       ),
       more: everyonesChecks,
       flagged: true,
@@ -314,20 +350,23 @@ function allView(
   if (severity === "green" || !main) {
     return {
       ...base,
-      reasonLabel: "Result",
-      title: "Nothing flagged",
-      line: "Good to buy for the family.",
+      reasonLabel: t("verdict.result"),
+      title: t("verdict.nothingFlagged"),
+      line: t("verdict.goodForFamily"),
       more: everyonesChecks,
       flagged: false,
     };
   }
   return {
     ...base,
-    reasonLabel: "Biggest concern",
+    reasonLabel: t("verdict.biggestConcern"),
     title: main.label,
     line: main.text,
     whyRuleId: main.rule_id,
-    more: { title: "Also flagged", items: alsoFlagged(checked, main.rule_id) },
+    more: {
+      title: t("verdict.alsoFlagged"),
+      items: alsoFlagged(checked, main.rule_id, t),
+    },
     flagged: true,
   };
 }
@@ -335,7 +374,8 @@ function allView(
 /** Every other flag across the family, once each: "Caution for Amma". */
 function alsoFlagged(
   checked: readonly Person[],
-  mainRuleId: string
+  mainRuleId: string,
+  t: TFunction
 ): MoreItem[] {
   const byRule = new Map<string, FlagGroup>();
   for (const { member, verdict } of checked) {
@@ -351,28 +391,34 @@ function alsoFlagged(
       if (reason.severity === "red") {
         entry.worst = "red";
       }
-      entry.names.push(sentenceName(member));
+      entry.names.push(sentenceName(member, t));
       byRule.set(reason.rule_id, entry);
     }
   }
   return [...byRule.values()].map(({ label, worst, names }) => ({
     title: label,
-    detail: `${SEVERITY_WORDS[worst]} for ${joinNames(names, "&")}`,
+    detail: t("scans.verdictFor", {
+      severity: t(`severity.${worst}`),
+      who: joinNames(names, t("scans.amp")),
+    }),
     tone: worst,
   }));
 }
 
 /** Safe: what passed, then anything we couldn't check. */
-function whatWeChecked(verdict: MemberVerdict): VerdictView["more"] {
+function whatWeChecked(
+  verdict: MemberVerdict,
+  t: TFunction
+): VerdictView["more"] {
   return {
-    title: "What we checked",
+    title: t("verdict.whatWeChecked"),
     items: [
       ...verdict.verdict.checked.map((check) => ({
         title: check.label,
         detail:
           check.for.length > 0
-            ? `Fine for ${check.for.join(", ")}`
-            : "Within limits",
+            ? t("verdict.fineFor", { names: check.for.join(", ") })
+            : t("verdict.withinLimits"),
         tone: "ok" as const,
       })),
       ...verdict.verdict.reasons.map(asItem),
@@ -395,6 +441,8 @@ function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function possessive(member: HouseholdMember): string {
-  return member.relationship === "self" ? "your" : `${member.name}’s`;
+function possessive(member: HouseholdMember, t: TFunction): string {
+  return member.relationship === "self"
+    ? t("home.yours")
+    : t("home.theirs", { name: member.name });
 }

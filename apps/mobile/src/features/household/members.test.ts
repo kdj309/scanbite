@@ -6,6 +6,9 @@ import {
   withMember,
   withoutMember,
 } from "./members";
+import { i18n } from "@/i18n/i18n";
+
+const t = i18n.t;
 
 const base: HouseholdMember = {
   id: "6ab7d04ffb5027914b128aed",
@@ -54,11 +57,11 @@ describe("familyProgress", () => {
 
 describe("listName", () => {
   it("shows your own name with '(you)', or 'You' while unnamed", () => {
-    expect(listName({ relationship: "self", name: "Kartik" })).toBe(
+    expect(listName({ relationship: "self", name: "Kartik" }, t)).toBe(
       "Kartik (you)"
     );
-    expect(listName({ relationship: "self", name: "Self" })).toBe("You");
-    expect(listName({ relationship: "parent", name: "Papa" })).toBe("Papa");
+    expect(listName({ relationship: "self", name: "Self" }, t)).toBe("You");
+    expect(listName({ relationship: "parent", name: "Papa" }, t)).toBe("Papa");
   });
 });
 

@@ -1,8 +1,5 @@
-import {
-  HEALTH_CONDITION_SHORT_LABELS,
-  type HouseholdMember,
-  type Relationship,
-} from "@foodscanner/shared";
+import type { HouseholdMember, Relationship } from "@foodscanner/shared";
+import type { TFunction } from "i18next";
 import type { FamilyProgress } from "./household.types";
 
 /** Every account starts with this member: the person using the app. */
@@ -26,20 +23,22 @@ export function ownName(
 
 /** For sentences ("Avoid for you"): you're always "You". */
 export function displayName(
-  member: Pick<HouseholdMember, "relationship" | "name">
+  member: Pick<HouseholdMember, "relationship" | "name">,
+  t: TFunction
 ): string {
-  return member.relationship === "self" ? "You" : member.name;
+  return member.relationship === "self" ? t("common.you") : member.name;
 }
 
 /** For lists and cards: "Kartik (you)", or "You" while unnamed. */
 export function listName(
-  member: Pick<HouseholdMember, "relationship" | "name">
+  member: Pick<HouseholdMember, "relationship" | "name">,
+  t: TFunction
 ): string {
   if (member.relationship !== "self") {
     return member.name;
   }
   const own = ownName(member);
-  return own ? `${own} (you)` : "You";
+  return own ? t("common.youNamed", { name: own }) : t("common.you");
 }
 
 /**
@@ -102,12 +101,13 @@ export function withoutMember(
 
 /** What scans check for them: "BP", "Sugar", "allergies". */
 export function healthChecks(
-  member: Pick<HouseholdMember, "conditions" | "allergies">
+  member: Pick<HouseholdMember, "conditions" | "allergies">,
+  t: TFunction
 ): string[] {
-  const conditions = member.conditions.map(
-    (code) => HEALTH_CONDITION_SHORT_LABELS[code]
+  const conditions = member.conditions.map((code) =>
+    t(`conditions.${code}.short`)
   );
   return member.allergies.length > 0
-    ? [...conditions, "allergies"]
+    ? [...conditions, t("common.allergies")]
     : conditions;
 }

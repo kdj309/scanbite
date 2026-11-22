@@ -15,6 +15,7 @@ import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { colors, fonts, radii, screenGutter, spacing } from "@/theme";
 import { MAX_QUERY_LENGTH, MIN_QUERY_LENGTH, useProductSearch } from "./api";
 import type { ResultsProps, SearchRowProps } from "./search.types";
+import { useTranslation } from "react-i18next";
 
 /** Wait this long after the last letter before searching. */
 const TYPING_PAUSE_MS = 250;
@@ -25,6 +26,7 @@ const TYPING_PAUSE_MS = 250;
  * is added to Recent scans.
  */
 export function SearchScreen() {
+  const { t } = useTranslation();
   const [text, setText] = useState("");
   const query = useDebouncedValue(text.trim(), TYPING_PAUSE_MS);
   const search = useProductSearch(query);
@@ -38,7 +40,7 @@ export function SearchScreen() {
       <View style={styles.bar}>
         <IconButton
           icon="chevronLeft"
-          label="Back"
+          label={t("common.back")}
           onPress={() => router.back()}
         />
         <View style={styles.field}>
@@ -46,9 +48,9 @@ export function SearchScreen() {
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="Search a product or brand"
+            placeholder={t("search.placeholder")}
             placeholderTextColor={colors.inkSecondary}
-            accessibilityLabel="Search a product or brand"
+            accessibilityLabel={t("search.placeholder")}
             autoFocus
             maxLength={MAX_QUERY_LENGTH}
             autoCorrect={false}
@@ -58,7 +60,7 @@ export function SearchScreen() {
           {text.length > 0 && (
             <IconButton
               icon="close"
-              label="Clear search"
+              label={t("search.clear")}
               onPress={() => setText("")}
             />
           )}
@@ -66,7 +68,7 @@ export function SearchScreen() {
       </View>
       {tooShort ? (
         <Text color="secondary" style={styles.hint}>
-          Type a product or brand.
+          {t("search.hint")}
         </Text>
       ) : (
         <Results
@@ -81,14 +83,19 @@ export function SearchScreen() {
 }
 
 function Results({ items, loading, error, onRetry }: ResultsProps) {
+  const { t } = useTranslation();
   if (loading) {
     return <ActivityIndicator style={styles.hint} />;
   }
   if (error) {
     return (
       <View style={styles.center}>
-        <Text color="secondary">Couldn’t search. {error}</Text>
-        <Button title="Try again" variant="secondary" onPress={onRetry} />
+        <Text color="secondary">{t("search.failed", { message: error })}</Text>
+        <Button
+          title={t("common.tryAgain")}
+          variant="secondary"
+          onPress={onRetry}
+        />
       </View>
     );
   }
@@ -146,15 +153,16 @@ function SearchRow({ item }: SearchRowProps) {
 
 /** Nothing matched: offer to add it (design 1e). */
 function NotFound() {
+  const { t } = useTranslation();
   return (
     <View style={styles.center}>
       <Bitey size={96} />
       <Text variant="h1" accessibilityRole="header">
-        Not here yet
+        {t("search.notHere")}
       </Text>
-      <Text color="secondary">Scan it to add it.</Text>
+      <Text color="secondary">{t("search.scanToAdd")}</Text>
       <Button
-        title="Scan it"
+        title={t("search.scanIt")}
         onPress={() => router.push("/scan")}
         style={styles.scanIt}
       />

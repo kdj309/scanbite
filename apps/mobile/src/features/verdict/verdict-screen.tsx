@@ -40,6 +40,7 @@ import type {
 } from "@/features/verdict/verdict-screen.types";
 import { colors, fonts, radii, screenGutter, spacing } from "@/theme";
 import { closeScreen } from "@/navigation/close-screen";
+import { useTranslation } from "react-i18next";
 
 /** A product's (or label check's) verdict, for each person (design S2, S5, 2d). */
 export function Verdict({
@@ -48,12 +49,13 @@ export function Verdict({
   scannedFor,
   barcode,
 }: VerdictProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [chosen, setChosen] = useState<string>();
   const [whyOpen, setWhyOpen] = useState(false);
   const selected = chosen ?? defaultSelection(result, scannedFor);
-  const view = verdictView(result, members, selected);
-  const options = personOptions(result, members);
+  const view = verdictView(result, members, selected, t);
+  const options = personOptions(result, members, t);
   const person = members.find((m) => m.id === selected);
   const decided = decidedParams(result, barcode, selected);
   const openDecided =
@@ -125,7 +127,7 @@ export function Verdict({
         explainer={whyOpen ? explainer : undefined}
         forWhom={
           person && person.relationship !== "self"
-            ? `For ${person.name} · ${healthChecks(person).join(", ")}`
+            ? `${t("verdict.forName", { name: person.name })} · ${healthChecks(person, t).join(", ")}`
             : undefined
         }
         onClose={() => setWhyOpen(false)}
