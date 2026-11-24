@@ -6,6 +6,7 @@ import { evaluateRules, passedRules } from "../scoring/evaluate-rules";
 import { HLD_EXAMPLE_RULES } from "../scoring/hld-example-rules";
 import { HLD_PERSONALIZATION_SEEDS } from "../workers/seed/hld-seed";
 import { verdictFor, type ProductContext } from "./household-verdict";
+import { translator } from "../i18n/i18n";
 
 // The real dev seed rules, end to end through verdictFor.
 const context = (
@@ -15,6 +16,7 @@ const context = (
   const withForm = { product_form: "solid", ...facts };
   const base = evaluateRules(withForm, HLD_EXAMPLE_RULES);
   return {
+    t: translator("en"),
     base,
     facts: withForm,
     ruleLabels: Object.fromEntries(

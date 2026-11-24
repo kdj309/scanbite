@@ -139,6 +139,7 @@ describe("verdictView", () => {
     const unchecked = (rule: string): VerdictReason => ({
       kind: "unchecked",
       label: "Sugar not checked",
+      topic: "Sugar",
       text: "Couldn’t check sugar",
       rule_id: rule,
     });
@@ -154,6 +155,7 @@ describe("verdictView", () => {
     const gap = (label: string): VerdictReason => ({
       kind: "unchecked",
       label: `${label} not checked`,
+      topic: label,
       text: `Couldn’t check ${label.toLowerCase()}`,
       rule_id: label,
     });
@@ -177,6 +179,7 @@ describe("verdictView", () => {
     const gapOnly: VerdictReason = {
       kind: "unchecked",
       label: "Sugar not checked",
+      topic: "Sugar",
       text: "Couldn’t check sugar",
       rule_id: "sugar",
     };
@@ -195,6 +198,7 @@ describe("verdictView", () => {
     const gap = (label: string): VerdictReason => ({
       kind: "unchecked",
       label: `${label} not checked`,
+      topic: label,
       text: `Couldn’t check ${label.toLowerCase()}`,
       rule_id: label,
     });
@@ -216,6 +220,7 @@ describe("verdictView", () => {
     const gapOnly: VerdictReason = {
       kind: "unchecked",
       label: "Sugar not checked",
+      topic: "Sugar",
       text: "Couldn’t check sugar",
       rule_id: "sugar",
     };

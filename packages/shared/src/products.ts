@@ -30,6 +30,8 @@ export type FlagReason = z.infer<typeof flagReasonSchema>;
 export const uncheckedReasonSchema = z.object({
   kind: z.literal("unchecked"),
   ...reasonFields,
+  // What couldn't be checked, in the user's language: "Sugar", "Peanuts".
+  topic: z.string(),
 });
 export type UncheckedReason = z.infer<typeof uncheckedReasonSchema>;
 

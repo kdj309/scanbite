@@ -20,6 +20,7 @@ import {
   RuleExplainer,
   RuleExplainerSchema,
 } from "../database/schemas/rule-explainer.schema";
+import { EXPLAINER_TRANSLATIONS } from "./rule-explainer-translations";
 
 const MONGO_URI =
   process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27018/foodscanner";
@@ -193,7 +194,12 @@ async function main() {
     await explainers
       .updateOne(
         { rule_ids: entry.rule_ids[0] },
-        { $set: entry },
+        {
+          $set: {
+            ...entry,
+            translations: EXPLAINER_TRANSLATIONS[entry.rule_ids[0]] ?? {},
+          },
+        },
         { upsert: true }
       )
       .exec();

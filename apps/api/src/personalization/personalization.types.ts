@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { HealthConditionCode, Nutrition } from "@foodscanner/shared";
 import type { VersionIngredient } from "../database/schemas/product-version.schema";
 import type { PersonalizationEffect } from "../database/schemas/personalization-rule.schema";
@@ -26,6 +27,7 @@ export type ApplyPersonalizationInput = {
   facts: Record<string, unknown>;
   memberConditions: HealthConditionCode[];
   rules: PersonalizationRuleInput[];
+  t: TFunction;
 };
 
 /** One topic a member's conditions needed but the label didn't give. */
@@ -41,6 +43,7 @@ export type VerdictReasonsInput = {
   /** Everything member-specific (conditions, allergies), combined. */
   overlay: MemberOverlay;
   ruleLabels: Record<string, string>;
+  t: TFunction;
 };
 
 /** The parts of a label shown as "what we read": a product version or a label check. */

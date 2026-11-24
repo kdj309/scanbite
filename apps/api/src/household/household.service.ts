@@ -20,6 +20,7 @@ import {
 import { User, UserDocument } from "../database/schemas/user.schema";
 import { isDuplicateKeyError } from "../common/mongo-errors";
 import type { MemberFields } from "./household.types";
+import { translator } from "../i18n/i18n";
 import { serializeHouseholdMember } from "./serialize-member";
 
 @Injectable()
@@ -144,7 +145,7 @@ export class HouseholdService {
   /** "I agree" on the current health-info notice (design 0b). */
   private async requireHealthConsent(owner: Types.ObjectId) {
     const user = await this.users
-      .findById(owner, { health_consent: 1 })
+      .findById(owner, { health_consent: 1, language: 1 })
       .lean()
       .exec();
     if (
@@ -152,7 +153,7 @@ export class HouseholdService {
     ) {
       throw new ForbiddenException({
         code: "health_consent_required",
-        message: "Agree to how we use health info before adding it.",
+        message: translator(user?.language ?? "en")("household.consentFirst"),
       });
     }
   }

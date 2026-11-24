@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type {
   AllergenCode,
   HealthConditionCode,
@@ -34,6 +35,8 @@ export type ProductContext = {
   basePassed: PassedRule[];
   rules: PersonalizationRuleInput[];
   allergens: AllergenEvidence;
+  /** Everything written in words is in the user's language. */
+  t: TFunction;
 };
 
 /** One member's verdict: general rules + their conditions + allergies. */
@@ -47,8 +50,9 @@ export function verdictFor(
       facts: product.facts,
       memberConditions: member.conditions,
       rules: product.rules,
+      t: product.t,
     }),
-    applyAllergies(member.allergies, product.allergens)
+    applyAllergies(member.allergies, product.allergens, product.t)
   );
   return {
     severity: overlay.severity,
@@ -56,12 +60,14 @@ export function verdictFor(
       base: product.base,
       overlay,
       ruleLabels: product.ruleLabels,
+      t: product.t,
     }),
     checked: whatWeChecked({
       basePassed: product.basePassed,
       base: product.base,
       ruleLabels: product.ruleLabels,
       overlay,
+      t: product.t,
     }),
   };
 }

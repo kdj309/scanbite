@@ -8,6 +8,7 @@ import {
   householdVerdict,
   type HouseholdMemberInput,
 } from "./household-verdict";
+import { translator } from "../i18n/i18n";
 
 // A yellow product (FSSAI low-sugar flag) with 18 g sugar/100 g.
 const base: EvaluationResult = {
@@ -44,7 +45,15 @@ const verdictFor = (
   allergens: AllergenEvidence = noAllergens
 ) =>
   householdVerdict(
-    { base, facts, ruleLabels: {}, basePassed: [], rules, allergens },
+    {
+      base,
+      facts,
+      ruleLabels: {},
+      basePassed: [],
+      rules,
+      allergens,
+      t: translator("en"),
+    },
     members
   );
 

@@ -1,11 +1,6 @@
 import type { FlagReason, VerdictReason } from "@foodscanner/shared";
 import { SEVERITY_RANK } from "../scoring/evaluate-rules";
-import {
-  FALLBACK_LABEL,
-  checkTopic,
-  factName,
-  uncheckedReason,
-} from "./member-overlay";
+import { checkTopic, factName, uncheckedReason } from "./member-overlay";
 import type { VerdictReasonsInput } from "./personalization.types";
 
 /**
@@ -22,12 +17,12 @@ import type { VerdictReasonsInput } from "./personalization.types";
 export function buildVerdictReasons(
   input: VerdictReasonsInput
 ): VerdictReason[] {
-  const { base, overlay, ruleLabels } = input;
+  const { base, overlay, ruleLabels, t } = input;
 
   const generalFlags: FlagReason[] = base.breakdown.map((item) => ({
     kind: "flag",
     severity: item.severity,
-    label: ruleLabels[item.rule_id] ?? FALLBACK_LABEL.flag,
+    label: ruleLabels[item.rule_id] ?? t("flagged"),
     text: item.reason,
     rule_id: item.rule_id,
     field: item.field,
@@ -40,9 +35,10 @@ export function buildVerdictReasons(
     overlay.severity === "green"
       ? base.unevaluated.map((gap) =>
           uncheckedReason(
-            `Couldn't check ${factName(gap.field)}`,
+            t("couldntCheck", { fact: factName(gap.field, t) }),
             gap.rule_id,
-            checkTopic(gap.field, ruleLabels[gap.rule_id])
+            checkTopic(gap.field, t, ruleLabels[gap.rule_id]),
+            t
           )
         )
       : [];

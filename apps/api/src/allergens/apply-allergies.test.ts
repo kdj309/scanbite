@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { AllergenEvidence } from "./allergen-evidence";
 import { applyAllergies } from "./apply-allergies";
+import { translator } from "../i18n/i18n";
+
+const en = translator("en");
 
 const evidence = (
   findings: AllergenEvidence["findings"],
@@ -14,7 +17,8 @@ describe("applyAllergies", () => {
       ["peanuts"],
       evidence({
         peanuts: { presence: "contains", ingredient: "Groundnut Oil" },
-      })
+      }),
+      en
     );
     assert.equal(result.severity, "red");
     assert.deepEqual(result.flags, [
@@ -31,7 +35,8 @@ describe("applyAllergies", () => {
   it("is Avoid for 'may contain' too (strict)", () => {
     const result = applyAllergies(
       ["tree_nuts"],
-      evidence({ tree_nuts: { presence: "may_contain", ingredient: null } })
+      evidence({ tree_nuts: { presence: "may_contain", ingredient: null } }),
+      en
     );
     assert.equal(result.severity, "red");
     assert.equal(result.flags[0].label, "May contain tree nuts");
@@ -41,7 +46,8 @@ describe("applyAllergies", () => {
   it("ignores allergens the member doesn't have", () => {
     const result = applyAllergies(
       ["sesame"],
-      evidence({ milk: { presence: "contains", ingredient: "Milk" } })
+      evidence({ milk: { presence: "contains", ingredient: "Milk" } }),
+      en
     );
     assert.deepEqual(result, {
       severity: "green",
@@ -54,7 +60,7 @@ describe("applyAllergies", () => {
   });
 
   it("is never Safe when there was no ingredient list to check", () => {
-    const result = applyAllergies(["milk"], evidence({}, false));
+    const result = applyAllergies(["milk"], evidence({}, false), en);
     assert.equal(result.severity, "yellow");
     assert.deepEqual(
       result.unchecked.map((reason) => [reason.label, reason.text]),

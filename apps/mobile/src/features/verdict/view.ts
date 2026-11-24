@@ -211,8 +211,9 @@ function gapsCard(
   nothingElse = false
 ) {
   const topics = reasons
-    .filter((reason) => reason.kind === "unchecked")
-    .map((reason) => reason.label.replace(/ not checked$/i, "").toLowerCase())
+    .flatMap((reason) =>
+      reason.kind === "unchecked" ? [reason.topic.toLowerCase()] : []
+    )
     .filter((topic, i, all) => all.indexOf(topic) === i);
   const line =
     topics.length === 0

@@ -51,6 +51,7 @@ describe("recent scans (integration)", () => {
     userId: new Types.ObjectId().toString(),
     role: "user" as const,
     defaultMemberId: null,
+    language: "en" as const,
   });
   let minute = 0;
   const scan = (userId: string, barcode: string, found = true) =>

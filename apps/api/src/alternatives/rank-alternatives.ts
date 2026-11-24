@@ -1,8 +1,5 @@
-import {
-  ALLERGEN_LABELS,
-  allergenCodeSchema,
-  type Improvement,
-} from "@foodscanner/shared";
+import { allergenCodeSchema, type Improvement } from "@foodscanner/shared";
+import type { TFunction } from "i18next";
 import {
   verdictFor,
   type ProductContext,
@@ -54,7 +51,7 @@ export function rankAlternatives<T>(
   }
   const problems = flaggedRules(original, members);
   const numeric = numericProblems(problems, original.facts, ruleFacts);
-  const freeOf = otherImprovements(problems, ruleFacts);
+  const freeOf = otherImprovements(problems, ruleFacts, original.t);
   const safeForAll = (context: ProductContext) =>
     members.every((m) => verdictFor(context, m).severity === "green");
 
@@ -71,7 +68,10 @@ export function rankAlternatives<T>(
     .slice(0, input.limit)
     .map(({ item, meters }) => ({
       item,
-      improvements: [...meters.map(lessImprovement), ...freeOf],
+      improvements: [
+        ...meters.map((meter) => lessImprovement(meter, original.t)),
+        ...freeOf,
+      ],
     }));
 }
 
@@ -103,9 +103,13 @@ export function rankCautionAlternatives<T>(
     const remaining = remainingIssues(context, members);
     const freeOf = otherImprovements(
       without(problems, remaining.ruleIds),
-      ruleFacts
+      ruleFacts,
+      original.t
     );
-    const improvements = [...meters.map(lessImprovement), ...freeOf];
+    const improvements = [
+      ...meters.map((meter) => lessImprovement(meter, original.t)),
+      ...freeOf,
+    ];
     if (improvements.length === 0) return [];
     const score = meters.reduce((sum, meter) => sum + meter.drop, 0);
     const ranked = {
@@ -196,10 +200,13 @@ function metersFor(
   return meters;
 }
 
-function lessImprovement(meter: Meter): Improvement {
+function lessImprovement(meter: Meter, t: TFunction): Improvement {
   return {
     kind: "less",
-    label: `${Math.round(meter.drop * 100)}% less ${factName(meter.field)}`,
+    label: t("better.less", {
+      percent: Math.round(meter.drop * 100),
+      fact: factName(meter.field, t),
+    }),
     value: meter.value,
     original: meter.original,
     limit: meter.limit,
@@ -262,7 +269,8 @@ function numericProblems(
  *  original verdict's reason order. */
 function otherImprovements(
   problems: Map<string, string>,
-  ruleFacts: RuleFacts
+  ruleFacts: RuleFacts,
+  t: TFunction
 ): Improvement[] {
   const labels = new Set<string>();
   for (const [ruleId, label] of problems) {
@@ -274,13 +282,15 @@ function otherImprovements(
       ruleId.replace(/^allergen_/, "").replace(/_may_contain$/, "")
     );
     if (ruleId.startsWith("allergen_") && allergen.success) {
-      labels.add(`No ${ALLERGEN_LABELS[allergen.data].toLowerCase()}`);
+      labels.add(
+        t("better.freeOf", { thing: t(`allergens.${allergen.data}`) })
+      );
     } else if (field === "ingredient_category") {
-      labels.add(`No ${label.toLowerCase()}`); // "No palm oil"
+      labels.add(t("better.freeOf", { thing: label })); // "No palm oil"
     } else if (field === "nova_group") {
-      labels.add("Less processed");
+      labels.add(t("better.lessProcessed"));
     } else if (field === "additive_count") {
-      labels.add("Fewer additives");
+      labels.add(t("better.fewerAdditives"));
     }
   }
   return [...labels].map((label) => ({ kind: "free_of", label }));

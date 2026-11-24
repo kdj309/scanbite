@@ -1,6 +1,10 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import type { LabelCheckResponse, ProductSummary } from "@foodscanner/shared";
+import type {
+  AppLanguage,
+  LabelCheckResponse,
+  ProductSummary,
+} from "@foodscanner/shared";
 import { Model, Types } from "mongoose";
 import { ObjectStorageService } from "../common/object-storage.service";
 import { Scan, ScanDocument } from "../database/schemas/scan.schema";
@@ -57,13 +61,18 @@ export class LabelChecksService {
   }
 
   /** Today's verdicts for the family; only its owner can open it, once read. */
-  async verdict(id: string, userId: string): Promise<LabelCheckResponse> {
+  async verdict(
+    id: string,
+    userId: string,
+    language: AppLanguage
+  ): Promise<LabelCheckResponse> {
     const check = await this.findReady(id, userId);
     return (
       await this.householdVerdicts.forLabelCheck(
         check.id as string,
         check.label_facts,
-        userId
+        userId,
+        language
       )
     ).response;
   }

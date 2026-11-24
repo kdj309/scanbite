@@ -6,6 +6,9 @@ import type {
   Severity,
 } from "@foodscanner/shared";
 import { submissionMessage } from "./submission-message";
+import { translator } from "../i18n/i18n";
+
+const en = translator("en");
 
 const member = (
   name: string,
@@ -38,7 +41,8 @@ describe("submissionMessage", () => {
           member("You", "yellow", false),
           member("Amma", "yellow"),
           member("Papa", "red"),
-        ])
+        ]),
+        en
       ),
       {
         title: "Masala chips is ready",
@@ -54,7 +58,8 @@ describe("submissionMessage", () => {
         member("Papa", "red"),
         member("Amma", "red"),
         member("Dadi", "yellow"),
-      ])
+      ]),
+      en
     ).body;
     assert.equal(body, "Avoid for Papa · Avoid for Amma · +1 more");
   });
@@ -67,7 +72,8 @@ describe("submissionMessage", () => {
           member("You", "green", false),
           member("Amma", "green"),
           member("Papa", "green"),
-        ])
+        ]),
+        en
       ).body,
       "Safe for Amma & Papa"
     );
@@ -77,7 +83,8 @@ describe("submissionMessage", () => {
     assert.equal(
       submissionMessage(
         "ready",
-        ready([member("Amma", "green")], "Mango pickle", false)
+        ready([member("Amma", "green")], "Mango pickle", false),
+        en
       ).body,
       "Couldn't read the label. Tap to try again."
     );
@@ -85,14 +92,18 @@ describe("submissionMessage", () => {
 
   it("doesn't claim anything when nobody has a health profile", () => {
     assert.equal(
-      submissionMessage("ready", ready([member("You", "yellow", false)])).body,
+      submissionMessage("ready", ready([member("You", "yellow", false)]), en)
+        .body,
       "Tap to see what's in it."
     );
   });
 
   it("has plain messages for review and failure", () => {
-    assert.match(submissionMessage("needs_review", null).body, /closer look/);
-    assert.match(submissionMessage("failed", null).title, /couldn't read/);
+    assert.match(
+      submissionMessage("needs_review", null, en).body,
+      /closer look/
+    );
+    assert.match(submissionMessage("failed", null, en).title, /couldn't read/);
   });
 
   it("stays far under Expo's 4,096-byte limit even for a very long name", () => {
@@ -101,7 +112,8 @@ describe("submissionMessage", () => {
       ready(
         [member("Papa", "red"), member("Amma", "red"), member("Dadi", "red")],
         "X".repeat(5000)
-      )
+      ),
+      en
     );
     assert.ok(message.title.length <= 70);
     const payload = JSON.stringify({

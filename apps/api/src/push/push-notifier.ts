@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectModel } from "@nestjs/mongoose";
-import type { ProductFoundResponse } from "@foodscanner/shared";
+import type { AppLanguage, ProductFoundResponse } from "@foodscanner/shared";
 import { Model } from "mongoose";
 import {
   ProductVersion,
@@ -10,6 +10,8 @@ import {
   Submission,
   SubmissionDocument,
 } from "../database/schemas/submission.schema";
+import { User, UserDocument } from "../database/schemas/user.schema";
+import { translator } from "../i18n/i18n";
 import { DevicesService } from "../devices/devices.service";
 import { HouseholdVerdictService } from "../personalization/household-verdict.service";
 import { JobQueuesService } from "../workers/job-queues.service";
@@ -31,6 +33,8 @@ export class PushNotifier {
     private readonly submissions: Model<SubmissionDocument>,
     @InjectModel(ProductVersion.name)
     private readonly versions: Model<ProductVersionDocument>,
+    @InjectModel(User.name)
+    private readonly users: Model<UserDocument>,
     private readonly devices: DevicesService,
     private readonly householdVerdicts: HouseholdVerdictService,
     private readonly sender: PushSender,
@@ -47,11 +51,15 @@ export class PushNotifier {
       return;
     }
     const submission = await this.submissions.findById(job.submissionId).exec();
+    // No request here: the push is in the language saved on the account.
+    const user = await this.users.findById(job.userId, { language: 1 }).exec();
+    const language = user?.language ?? "en";
     const message = submissionMessage(
       job.event,
       job.event === "ready"
-        ? await this.liveResult(submission, job.userId)
-        : null
+        ? await this.liveResult(submission, job.userId, language)
+        : null,
+      translator(language)
     );
     const data = {
       event: job.event,
@@ -107,7 +115,8 @@ export class PushNotifier {
 
   private async liveResult(
     submission: SubmissionDocument | null,
-    userId: string
+    userId: string,
+    language: AppLanguage
   ): Promise<ProductFoundResponse | null> {
     if (!submission) {
       return null;
@@ -118,7 +127,8 @@ export class PushNotifier {
             await this.householdVerdicts.forLabelCheck(
               submission.id as string,
               submission.label_facts,
-              userId
+              userId,
+              language
             )
           ).response
         : null;
@@ -127,7 +137,8 @@ export class PushNotifier {
       .findOne({ barcode: submission.barcode, status: "live" })
       .exec();
     return version
-      ? (await this.householdVerdicts.forVersion(version, userId)).response
+      ? (await this.householdVerdicts.forVersion(version, userId, language))
+          .response
       : null;
   }
 }

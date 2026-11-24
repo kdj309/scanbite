@@ -81,7 +81,7 @@ export class SubmissionsController {
 
   @Get("label-checks/:id")
   getLabelCheck(@CurrentUser() user: RequestUser, @Param("id") id: string) {
-    return this.labelChecks.verdict(id, user.userId);
+    return this.labelChecks.verdict(id, user.userId, user.language);
   }
 
   @Get("submissions/:id")

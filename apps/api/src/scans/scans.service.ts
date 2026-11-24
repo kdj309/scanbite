@@ -58,7 +58,11 @@ export class ScansService {
       : null;
     const version = await this.products.resolveLive(body.barcode);
     const verdict = version
-      ? await this.householdVerdicts.forVersion(version, user.userId)
+      ? await this.householdVerdicts.forVersion(
+          version,
+          user.userId,
+          user.language
+        )
       : null;
 
     const scan = await this.record({
@@ -87,7 +91,8 @@ export class ScansService {
     const verdict = await this.householdVerdicts.forLabelCheck(
       check.id as string,
       check.label_facts,
-      userId
+      userId,
+      SEVERITIES_ONLY
     );
     await this.record({
       userId,
@@ -144,7 +149,7 @@ export class ScansService {
         .findById(scan.product_version_id)
         .exec();
       return version
-        ? this.householdVerdicts.forVersion(version, userId)
+        ? this.householdVerdicts.forVersion(version, userId, SEVERITIES_ONLY)
         : null;
     }
     if (scan.label_check_id) {
@@ -158,7 +163,8 @@ export class ScansService {
         ? this.householdVerdicts.forLabelCheck(
             check.id as string,
             check.label_facts,
-            userId
+            userId,
+            SEVERITIES_ONLY
           )
         : null;
     }
@@ -316,7 +322,9 @@ export class ScansService {
   }
 }
 
-/** The verdict of whoever it was scanned for, or the overall one. */
+/** Recent scans keep severities, never words: any language will do. */
+const SEVERITIES_ONLY = "en";
+
 /** Every member's verdict, as a scan stores it. */
 function memberVerdicts(verdict: HouseholdProductVerdict) {
   return verdict.response.members.map((member) => ({
@@ -325,6 +333,7 @@ function memberVerdicts(verdict: HouseholdProductVerdict) {
   }));
 }
 
+/** The verdict of whoever it was scanned for, or the overall one. */
 function severityFor(
   result: ProductFoundResponse,
   memberId: string | undefined

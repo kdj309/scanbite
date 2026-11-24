@@ -1,0 +1,76 @@
+import type { Translations } from "../i18n.types";
+
+/** AI-drafted; a native speaker reviews it before launch. */
+export const hi: Translations = {
+  and: "और",
+  flagged: "चिंता",
+  notChecked: "{{topic}} जाँचा नहीं गया",
+  couldntCheck: "{{fact}} जाँच नहीं पाए",
+  couldntCheckFor: "{{conditions}} के लिए {{fact}} जाँच नहीं पाए",
+  allergy: "एलर्जी",
+  facts: {
+    sugar: { topic: "चीनी", inText: "चीनी" },
+    salt: { topic: "नमक", inText: "नमक" },
+    additives: { topic: "एडिटिव", inText: "एडिटिव" },
+    processing: { topic: "प्रोसेसिंग", inText: "यह कितना प्रोसेस्ड है" },
+  },
+  conditions: {
+    diabetic: "डायबिटीज़",
+    hypertensive: "हाई ब्लड प्रेशर",
+    obesity: "मोटापा",
+    cardiovascular: "दिल की बीमारी",
+    dyslipidemia: "हाई कोलेस्ट्रॉल",
+    chronic_kidney_disease: "किडनी की पुरानी बीमारी",
+    fatty_liver: "फैटी लिवर",
+    gout: "गाउट (गठिया)",
+    pcos: "पीसीओएस",
+    hypothyroidism: "हाइपोथायरॉइडिज़्म",
+  },
+  allergens: {
+    peanuts: "मूँगफली",
+    tree_nuts: "मेवे",
+    milk: "दूध",
+    gluten: "ग्लूटेन",
+    egg: "अंडा",
+    fish: "मछली",
+    shellfish: "झींगा-शेलफ़िश",
+    soy: "सोया",
+    sesame: "तिल",
+    mustard: "सरसों",
+    sulphites: "सल्फ़ाइट",
+  },
+  allergen: {
+    contains: "इसमें {{name}} है",
+    containsIn: 'इसमें {{name}} है — सामग्री में: "{{ingredient}}"',
+    containsDeclared: "इसमें {{name}} है — पैक पर लिखा है",
+    mayContain: "इसमें {{name}} हो सकता है",
+    mayContainText:
+      "इसमें {{name}} के अंश हो सकते हैं — {{name}} की एलर्जी में सुरक्षित नहीं",
+    noIngredients: "{{name}} जाँच नहीं पाए — सामग्री की सूची नहीं है",
+  },
+  better: {
+    less: "{{percent}}% कम {{fact}}",
+    freeOf: "{{thing}} नहीं",
+    lessProcessed: "कम प्रोसेस्ड",
+    fewerAdditives: "कम एडिटिव",
+  },
+  severity: { red: "बचें", yellow: "सावधान", green: "सुरक्षित" },
+  push: {
+    failedTitle: "हम वे फ़ोटो पढ़ नहीं पाए",
+    failedBody: "लेबल को सीधा रखकर अच्छी रोशनी में फिर कोशिश करें।",
+    reviewTitle: "उत्पाद जोड़ने के लिए धन्यवाद",
+    reviewBody: "हम लेबल को ध्यान से देख रहे हैं और आपको बताएँगे।",
+    ready: "{{name}} तैयार है",
+    unread: "लेबल पढ़ नहीं पाए। फिर कोशिश करने के लिए टैप करें।",
+    tapToSee: "इसमें क्या है, देखने के लिए टैप करें।",
+    safeFor: "{{names}}: सुरक्षित",
+    verdictFor: "{{name}}: {{severity}}",
+    more: "+{{count}} और",
+    namesMore: "{{names}} और {{count}} और",
+    amp: " और ",
+  },
+  household: {
+    consentFirst:
+      "सेहत की जानकारी जोड़ने से पहले बताएँ कि आप इसके इस्तेमाल से सहमत हैं।",
+  },
+};

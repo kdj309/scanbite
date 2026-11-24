@@ -9,17 +9,17 @@ import type { WhatWeCheckedInput } from "./what-we-checked.types";
  * any rule is left out: "Sugar ✓" next to "High sugar" would contradict.
  */
 export function whatWeChecked(input: WhatWeCheckedInput): Check[] {
-  const { basePassed, base, ruleLabels, overlay } = input;
+  const { basePassed, base, ruleLabels, overlay, t } = input;
   const flagged = new Set([
     ...base.breakdown.map((item) =>
-      checkTopic(item.field, ruleLabels[item.rule_id])
+      checkTopic(item.field, t, ruleLabels[item.rule_id])
     ),
     ...overlay.flaggedTopics,
   ]);
 
   const passed: TopicCheck[] = [
     ...basePassed.map((rule) => ({
-      topic: checkTopic(rule.field, rule.label),
+      topic: checkTopic(rule.field, t, rule.label),
     })),
     ...overlay.checked,
   ];

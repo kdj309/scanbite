@@ -66,8 +66,13 @@ export class ProductsService {
     if (!version) {
       return { found: false };
     }
-    return (await this.householdVerdicts.forVersion(version, user.userId))
-      .response;
+    return (
+      await this.householdVerdicts.forVersion(
+        version,
+        user.userId,
+        user.language
+      )
+    ).response;
   }
 
   /** The live version, importing it from Open Food Facts on first sight. */
@@ -155,7 +160,10 @@ export class ProductsService {
         );
         return {
           product: this.summaries.summarize(version),
-          ...catalogEntry(productContext(version, cached, rules), included),
+          ...catalogEntry(
+            productContext(version, cached, rules, user.language),
+            included
+          ),
           confidence: cached.confidence,
         };
       })

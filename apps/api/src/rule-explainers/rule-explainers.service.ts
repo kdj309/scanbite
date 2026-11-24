@@ -8,7 +8,7 @@ import { Model } from "mongoose";
 import type { RequestUser } from "../auth/auth.types";
 import {
   RuleExplainer,
-  RuleExplainerDocument,
+  type RuleExplainerDocument,
 } from "../database/schemas/rule-explainer.schema";
 import { HouseholdService } from "../household/household.service";
 
@@ -42,23 +42,24 @@ export class RuleExplainersService {
     const docs = await this.explainers.find({ rule_ids: { $in: ids } }).exec();
 
     return {
-      items: docs.map((doc) => ({
-        rule_ids: doc.rule_ids,
-        title: doc.title,
-        explainer: doc.explainer,
-        addendum: this.resolveAddendum(doc, memberConditions),
-        citations: doc.citations,
-      })),
+      items: docs.map((doc) => {
+        const words =
+          user.language === "en"
+            ? undefined
+            : doc.translations?.[user.language];
+        const variant = doc.condition_variants.find((v) =>
+          memberConditions.includes(v.condition)
+        );
+        return {
+          rule_ids: doc.rule_ids,
+          title: words?.title ?? doc.title,
+          explainer: words?.explainer ?? doc.explainer,
+          addendum: variant
+            ? (words?.addenda[variant.condition] ?? variant.addendum)
+            : null,
+          citations: words?.citations ?? doc.citations,
+        };
+      }),
     };
-  }
-
-  private resolveAddendum(
-    doc: RuleExplainerDocument,
-    memberConditions: string[]
-  ): string | null {
-    const match = doc.condition_variants.find((variant) =>
-      memberConditions.includes(variant.condition)
-    );
-    return match?.addendum ?? null;
   }
 }

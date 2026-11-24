@@ -32,6 +32,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       defaultMemberId: user.default_member_id
         ? String(user.default_member_id)
         : null,
+      language: user.language ?? "en",
     };
   }
 }

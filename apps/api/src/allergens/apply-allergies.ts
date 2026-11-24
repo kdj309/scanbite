@@ -1,9 +1,9 @@
-import {
-  ALLERGEN_LABELS,
-  type AllergenCode,
-  type FlagReason,
-  type UncheckedReason,
+import type {
+  AllergenCode,
+  FlagReason,
+  UncheckedReason,
 } from "@foodscanner/shared";
+import type { TFunction } from "i18next";
 import {
   uncheckedReason,
   type MemberOverlay,
@@ -21,7 +21,8 @@ import type { AllergenEvidence } from "./allergen-evidence";
  */
 export function applyAllergies(
   allergies: AllergenCode[],
-  evidence: AllergenEvidence
+  evidence: AllergenEvidence,
+  t: TFunction
 ): MemberOverlay {
   const flags: FlagReason[] = [];
   const unchecked: UncheckedReason[] = [];
@@ -29,38 +30,39 @@ export function applyAllergies(
   const flaggedTopics: string[] = [];
 
   for (const code of allergies) {
-    const name = ALLERGEN_LABELS[code].toLowerCase();
-    const topic = ALLERGEN_LABELS[code];
+    const name = t(`allergens.${code}`);
+    const topic = name;
     const finding = evidence.findings[code];
     if (finding) {
       flaggedTopics.push(topic);
     } else if (evidence.hasIngredientList) {
-      checked.push({ topic, for: "allergy" });
+      checked.push({ topic, for: t("allergy") });
     }
     if (finding?.presence === "contains") {
       flags.push({
         kind: "flag",
         severity: "red",
-        label: `Contains ${name}`,
+        label: t("allergen.contains", { name }),
         text: finding.ingredient
-          ? `Contains ${name} — in the ingredients: "${finding.ingredient}"`
-          : `Contains ${name} — declared on the pack`,
+          ? t("allergen.containsIn", { name, ingredient: finding.ingredient })
+          : t("allergen.containsDeclared", { name }),
         rule_id: `allergen_${code}`,
       });
     } else if (finding?.presence === "may_contain") {
       flags.push({
         kind: "flag",
         severity: "red",
-        label: `May contain ${name}`,
-        text: `May contain traces of ${name} — not safe with a ${name} allergy`,
+        label: t("allergen.mayContain", { name }),
+        text: t("allergen.mayContainText", { name }),
         rule_id: `allergen_${code}_may_contain`,
       });
     } else if (!evidence.hasIngredientList) {
       unchecked.push(
         uncheckedReason(
-          `Couldn't check for ${name} — no ingredient list`,
+          t("allergen.noIngredients", { name }),
           `allergen_${code}`,
-          ALLERGEN_LABELS[code]
+          topic,
+          t
         )
       );
     }
