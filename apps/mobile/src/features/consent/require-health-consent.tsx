@@ -4,6 +4,7 @@ import { Button, Text } from "@/components";
 import { spacing } from "@/theme";
 import { hasHealthConsent, useMe } from "./api";
 import type { RequireHealthConsentProps } from "./consent.types";
+import { useTranslation } from "react-i18next";
 
 /**
  * Wraps a screen where health info is entered (family setup, adding or
@@ -14,6 +15,7 @@ export function RequireHealthConsent({
   children,
   setup = false,
 }: RequireHealthConsentProps) {
+  const { t } = useTranslation();
   const me = useMe();
   const pathname = usePathname();
 
@@ -23,7 +25,7 @@ export function RequireHealthConsent({
       <View style={styles.center}>
         <Text>Can’t load your account right now.</Text>
         <Button
-          title="Try again"
+          title={t("common.tryAgain")}
           variant="secondary"
           onPress={() => void me.refetch()}
         />

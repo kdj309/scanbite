@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { router } from "expo-router";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -18,11 +19,12 @@ import type {
   SignInPerk,
   SignInScreenProps,
 } from "./auth.types";
+import { useTranslation } from "react-i18next";
 
 const PERKS: readonly SignInPerk[] = [
-  { icon: "family", text: "Your family stays saved" },
-  { icon: "phone", text: "Works on a new phone too" },
-  { icon: "shield", text: "No password, no SMS codes" },
+  { icon: "family", text: "perkSaved" },
+  { icon: "phone", text: "perkNewPhone" },
+  { icon: "shield", text: "perkNoPassword" },
 ];
 
 /**
@@ -31,24 +33,25 @@ const PERKS: readonly SignInPerk[] = [
  * Apple developer account.
  */
 export function SignInScreen({ fromWelcome }: SignInScreenProps) {
+  const { t } = useTranslation();
   const signIn = useGoogleSignIn();
   const done = signIn.data != null;
   const leave = () => (fromWelcome ? router.back() : router.replace("/"));
   // From the welcome, a new Google account has no family yet: set it up.
   const newFromWelcome = fromWelcome && !signIn.data?.account_switched;
 
-  let title = "Back up your family";
-  let subtitle = "So nothing is lost if you change phones.";
+  let title: string = t("auth.title");
+  let subtitle: string = t("auth.subtitle");
   if (signIn.isPending) {
-    title = "One moment";
-    subtitle = "Linking your Google account.";
+    title = t("auth.pendingTitle");
+    subtitle = t("auth.pendingSubtitle");
   } else if (signIn.data?.account_switched) {
     // This Google account already had a family (e.g. after a reinstall).
-    title = "Welcome back!";
-    subtitle = "Your saved family is here.";
+    title = t("auth.backTitle");
+    subtitle = t("auth.backSubtitle");
   } else if (done) {
-    title = "You’re all set!";
-    subtitle = "Your family is saved.";
+    title = t("auth.doneTitle");
+    subtitle = t("auth.doneSubtitle");
   }
 
   return (
@@ -58,7 +61,7 @@ export function SignInScreen({ fromWelcome }: SignInScreenProps) {
         <SafeAreaView edges={["top"]} style={styles.headerContent}>
           <IconButton
             icon="close"
-            label="Close"
+            label={t("common.close")}
             color={colors.onBrand}
             onPress={leave}
             style={styles.close}
@@ -79,7 +82,9 @@ export function SignInScreen({ fromWelcome }: SignInScreenProps) {
           <SignedIn
             email={signIn.data?.user.email}
             next={newFromWelcome ? "/onboarding/who" : "/"}
-            nextLabel={newFromWelcome ? "Set up my family" : "Start scanning"}
+            nextLabel={
+              newFromWelcome ? t("auth.setUpFamily") : t("auth.startScanning")
+            }
           />
         ) : (
           <>
@@ -89,14 +94,14 @@ export function SignInScreen({ fromWelcome }: SignInScreenProps) {
                   <View style={styles.perkIcon}>
                     <Icon name={perk.icon} size={20} color={colors.brandText} />
                   </View>
-                  <Text variant="title">{perk.text}</Text>
+                  <Text variant="title">{t(`auth.${perk.text}`)}</Text>
                 </View>
               ))}
             </View>
             <View style={styles.actions}>
               {signIn.isError && (
                 <Text variant="caption" accessibilityRole="alert">
-                  {signInError(signIn.error)}
+                  {signInError(signIn.error, t)}
                 </Text>
               )}
               <GoogleButton
@@ -104,7 +109,7 @@ export function SignInScreen({ fromWelcome }: SignInScreenProps) {
                 loading={signIn.isPending}
               />
               <Button
-                title="Not now, keep scanning"
+                title={t("auth.notNow")}
                 variant="link"
                 onPress={leave}
                 disabled={signIn.isPending}
@@ -120,26 +125,27 @@ export function SignInScreen({ fromWelcome }: SignInScreenProps) {
 }
 
 /** Plain words, never a library's error code. */
-function signInError(error: Error): string {
+function signInError(error: Error, t: TFunction): string {
   if (__DEV__) {
     console.warn("Google sign-in failed", error);
   }
   return error.message.startsWith("Check your connection")
-    ? `Couldn’t sign in. ${error.message}`
-    : "Couldn’t sign in. Please try again.";
+    ? t("auth.errorConnection")
+    : t("auth.error");
 }
 
 function SignedIn({ email, next, nextLabel }: SignedInProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.signedIn}>
       <View style={styles.tick}>
         <Icon name="check" size={40} color={colors.onBrand} />
       </View>
       <Text variant="h2" style={styles.centered}>
-        {email ? `Signed in as ${email}` : "Signed in"}
+        {email ? t("auth.signedInAs", { email }) : t("auth.signedIn")}
       </Text>
       <Text color="secondary" style={styles.centered}>
-        Your family will be here on any phone you sign in on.
+        {t("auth.anyPhone")}
       </Text>
       <Button
         title={nextLabel}
@@ -152,10 +158,11 @@ function SignedIn({ email, next, nextLabel }: SignedInProps) {
 
 /** White, with Google's "G" (design 11; Google's branding guidelines). */
 function GoogleButton({ onPress, loading }: GoogleButtonProps) {
+  const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Continue with Google"
+      accessibilityLabel={t("auth.google")}
       accessibilityState={{ busy: loading, disabled: loading }}
       disabled={loading}
       onPress={onPress}

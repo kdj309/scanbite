@@ -10,7 +10,7 @@ export interface GoogleIdentity {
 /** One reason to sign in, with its icon (design 11). */
 export interface SignInPerk {
   icon: "family" | "phone" | "shield";
-  text: string;
+  text: "perkSaved" | "perkNewPhone" | "perkNoPassword";
 }
 
 export interface SignedInProps {

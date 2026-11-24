@@ -30,12 +30,11 @@ export interface RequireHealthConsentProps {
 
 /** One line of "What we save, and why" (design 0c). */
 export interface SavedItem {
-  what: string;
-  why: string;
+  key: "names" | "ages" | "conditions" | "allergies" | "yes";
 }
 
 /** One of the three promises on the consent screen. */
 export interface ConsentPoint {
   icon: IconName;
-  text: string;
+  text: "onlyFood" | "neverSold" | "deleteAny";
 }

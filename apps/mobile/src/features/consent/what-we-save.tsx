@@ -3,18 +3,20 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Icon, Text } from "@/components";
 import { colors, radii, spacing } from "@/theme";
 import type { SavedItem } from "./consent.types";
+import { useTranslation } from "react-i18next";
 
 /** Each kind of data with its purpose, so the notice stands on its own (DPDP Rules 2025, r.3). */
 const SAVED: readonly SavedItem[] = [
-  { what: "Names", why: "To show whose result is whose" },
-  { what: "Age bands", why: "To use the right limits" },
-  { what: "Conditions", why: "To check salt, sugar and more" },
-  { what: "Allergies", why: "To warn about allergens" },
-  { what: "Your yes, and when", why: "To prove you agreed" },
+  { key: "names" },
+  { key: "ages" },
+  { key: "conditions" },
+  { key: "allergies" },
+  { key: "yes" },
 ];
 
 /** "What we save, and why" (design 0c): folded, one tap shows it (a layered notice). */
 export function WhatWeSave() {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.card}>
@@ -25,7 +27,7 @@ export function WhatWeSave() {
         style={styles.head}
       >
         <Text variant="title" color="brand">
-          What we save, and why
+          {t("consent.whatWeSave")}
         </Text>
         <Icon
           name={open ? "chevronDown" : "chevronRight"}
@@ -36,10 +38,10 @@ export function WhatWeSave() {
       {open && (
         <View style={styles.list}>
           {SAVED.map((item) => (
-            <View key={item.what} style={styles.row}>
-              <Text variant="bodyStrong">{item.what}</Text>
+            <View key={item.key} style={styles.row}>
+              <Text variant="bodyStrong">{t(`consent.${item.key}What`)}</Text>
               <Text variant="caption" style={styles.why}>
-                {item.why}
+                {t(`consent.${item.key}Why`)}
               </Text>
             </View>
           ))}

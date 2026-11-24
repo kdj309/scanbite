@@ -4,15 +4,17 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Bitey, IconButton, Text } from "@/components";
 import { screenGutter, spacing } from "@/theme";
 import type { ComingNextProps } from "./placeholder.types";
+import { useTranslation } from "react-i18next";
 
 /** Stands in for a screen that isn't built yet (scanner, verdict). */
 export function ComingNext({ title }: ComingNextProps) {
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.screen}>
       {router.canGoBack() && (
         <IconButton
           icon="chevronLeft"
-          label="Back"
+          label={t("common.back")}
           onPress={() => router.back()}
         />
       )}
