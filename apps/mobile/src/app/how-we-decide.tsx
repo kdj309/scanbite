@@ -13,35 +13,21 @@ import { useRuleExplainer } from "@/features/verdict/api";
 import { WhySheet } from "@/features/verdict/why-sheet";
 import { closeScreen } from "@/navigation/close-screen";
 import { colors, radii, screenGutter, spacing } from "@/theme";
+import { useTranslation } from "react-i18next";
 
-const POINTS: { icon: IconName; title: string; line: string }[] = [
-  {
-    icon: "label",
-    title: "Where the data comes from",
-    line: "The pack label, Open Food Facts, or your label photos read by AI.",
-  },
-  {
-    icon: "scales",
-    title: "The rules we use",
-    line: "FSSAI food limits, ICMR guidance, the UK front-of-pack model and NOVA processing groups.",
-  },
-  {
-    icon: "family",
-    title: "Your family makes it stricter",
-    line: "Conditions can only add a warning. They never hide one.",
-  },
-  {
-    icon: "never",
-    title: "What we never do",
-    line: "Take money from brands, or replace your doctor.",
-  },
-];
+const POINTS = [
+  { icon: "label", title: "decide.dataTitle", line: "decide.dataLine" },
+  { icon: "scales", title: "decide.rulesTitle", line: "decide.rulesLine" },
+  { icon: "family", title: "decide.familyTitle", line: "decide.familyLine" },
+  { icon: "never", title: "decide.neverTitle", line: "decide.neverLine" },
+] as const satisfies readonly { icon: IconName; title: string; line: string }[];
 
 /** The rule behind "See an example": the high-sugar explainer. */
 const EXAMPLE_RULE = "sugar_uk_fop";
 
 /** How ScanBite decides (design S12), opened from the (i) on a verdict. */
 export default function HowWeDecide() {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [exampleOpen, setExampleOpen] = useState(false);
   const example = useRuleExplainer(EXAMPLE_RULE, undefined);
@@ -55,7 +41,7 @@ export default function HowWeDecide() {
             <Bitey size={46} />
           </View>
           <Text variant="h1" color="onBrand" accessibilityRole="header">
-            How we decide
+            {t("decide.title")}
           </Text>
         </View>
       }
@@ -67,9 +53,9 @@ export default function HowWeDecide() {
               <Icon name={point.icon} size={22} color={colors.brandText} />
             </View>
             <View style={styles.fill}>
-              <Text variant="title">{point.title}</Text>
+              <Text variant="title">{t(point.title)}</Text>
               <Text color="secondary" style={styles.line}>
-                {point.line}
+                {t(point.line)}
               </Text>
             </View>
           </View>
@@ -79,7 +65,7 @@ export default function HowWeDecide() {
         {/* Shown once its words have loaded, so the tap always opens it. */}
         {example.data && (
           <Button
-            title="See an example: high sugar"
+            title={t("decide.example")}
             variant="secondary"
             onPress={() => setExampleOpen(true)}
           />

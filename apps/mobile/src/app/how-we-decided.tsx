@@ -9,12 +9,14 @@ import {
   DecidedUnavailable,
 } from "@/features/verdict/decided-screen";
 import type { DecidedParams } from "@/features/verdict/decided.types";
+import { useTranslation } from "react-i18next";
 
 /**
  * How we decided (design 12a), opened from the (i) on a verdict: a
  * catalogue product by `barcode`, or a one-off label check by `check`.
  */
 export default function HowWeDecided() {
+  const { t } = useTranslation();
   const { barcode, check, member } = useLocalSearchParams<DecidedParams>();
   // The verdict screen loaded one of these already: no new request.
   const product = useProduct(barcode ?? "");
@@ -41,7 +43,7 @@ export default function HowWeDecided() {
   if (query.isError) {
     return (
       <DecidedUnavailable
-        message="Can’t load this right now."
+        message={t("decided.cantLoad")}
         onRetry={() => void query.refetch()}
       />
     );
@@ -51,7 +53,7 @@ export default function HowWeDecided() {
   if (query.isLoading) {
     return <ActivityIndicator style={styles.fill} />;
   }
-  return <DecidedUnavailable message="We don’t know this product yet." />;
+  return <DecidedUnavailable message={t("decided.unknownProduct")} />;
 }
 
 const styles = StyleSheet.create({ fill: { flex: 1 } });

@@ -10,6 +10,7 @@ import { uploadLabel, useSubmission } from "./api";
 import { LabelCapture } from "./label-capture";
 import { LabelProgress } from "./label-progress";
 import type { BannerProps, LabelFlowProps, WaitingProps } from "./label.types";
+import { useTranslation } from "react-i18next";
 
 /**
  * Adding one new product from its label (design S10, 10a, 10b), or with
@@ -27,6 +28,7 @@ export function LabelFlow({
   onDone,
   onReady,
 }: LabelFlowProps) {
+  const { t } = useTranslation();
   const labelCheck = barcode === null;
   const [submissionId, setSubmissionId] = useState<string>();
   const upload = useMutation({
@@ -44,8 +46,8 @@ export function LabelFlow({
       // Sent to the back while sending: say so if the sending failed.
       return upload.isError ? (
         <Banner
-          text="Couldn’t send that label"
-          action="Try again"
+          text={t("label.sendFailedBanner")}
+          action={t("common.tryAgain")}
           onPress={onFront}
         />
       ) : null;
@@ -65,17 +67,15 @@ export function LabelFlow({
       <>
         <LabelCapture
           // A label check was asked for, so no question and no "Not now".
-          title={
-            labelCheck ? "Show me the label" : "New product! Show me the label"
-          }
-          cancelLabel={labelCheck ? "Cancel" : "Not now"}
+          title={labelCheck ? t("label.showLabel") : t("label.newShowLabel")}
+          cancelLabel={labelCheck ? t("scanner.cancel") : t("label.notNow")}
           onDone={(uris) => upload.mutate(uris)}
           onCancel={onDone}
         />
         {upload.isError && (
           <View style={styles.errorBar} accessibilityLiveRegion="polite">
             <Text variant="label" color="onBrand" accessibilityRole="alert">
-              Couldn’t send the label. {upload.error.message}
+              {t("label.sendFailed", { message: upload.error.message })}
             </Text>
           </View>
         )}
@@ -109,6 +109,7 @@ function Waiting({
   onReady,
   onRetry,
 }: WaitingProps) {
+  const { t } = useTranslation();
   const submission = useSubmission(submissionId);
   const status = submission.data?.status ?? "processing";
 
@@ -136,10 +137,8 @@ function Waiting({
   if (status === "ready") {
     return (
       <Banner
-        text={
-          labelCheck ? "Your label is checked" : "Your new product is ready"
-        }
-        action="See it"
+        text={labelCheck ? t("label.labelChecked") : t("label.productReady")}
+        action={t("label.seeIt")}
         onPress={() => onReady(submissionId)}
       />
     );
@@ -147,8 +146,8 @@ function Waiting({
   if (status === "failed") {
     return (
       <Banner
-        text="Couldn’t read that label"
-        action="Try again"
+        text={t("label.readFailedBanner")}
+        action={t("common.tryAgain")}
         onPress={onRetry}
       />
     );

@@ -21,7 +21,6 @@ export interface DecidedFor {
 
 /** How a nutrient is named in the nutrition table. */
 export interface NutrientLabel {
-  name: string;
   /** Shown indented under the one before (sugar under carbohydrate). */
   sub?: boolean;
 }
@@ -29,7 +28,6 @@ export interface NutrientLabel {
 /** One of the four key-number tiles. */
 export interface TileSpec {
   key: NutrientKey;
-  name: string;
   /** Energy shows its number alone: "kcal" doesn't fit a quarter-width tile. */
   unitShown: boolean;
 }

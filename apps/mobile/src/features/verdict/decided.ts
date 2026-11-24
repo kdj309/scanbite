@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   LABEL_NUTRIENTS,
   NUTRIENT_KEYS,
@@ -21,14 +22,17 @@ import type {
 } from "./decided.types";
 
 /** How we decided (design 12a): where the product's facts came from. */
-export function sourceLine(source: ProductSummary["source"]): string {
+export function sourceLine(
+  source: ProductSummary["source"],
+  t: TFunction
+): string {
   switch (source) {
     case "ai_photos":
-      return "Read by AI from the label";
+      return t("decided.fromAi");
     case "label_check":
-      return "Checked from your label";
+      return t("decided.fromLabel");
     default:
-      return "From Open Food Facts";
+      return t("decided.fromOff");
   }
 }
 
@@ -37,24 +41,24 @@ export function sourceLine(source: ProductSummary["source"]): string {
  * LABEL_NUTRIENTS, the same list the API reads labels with.
  */
 const NUTRIENT_LABELS: Record<NutrientKey, NutrientLabel> = {
-  energy_kcal: { name: "Energy" },
-  protein: { name: "Protein" },
-  carbohydrate: { name: "Carbohydrate" },
-  sugar: { name: "Sugar", sub: true },
-  added_sugar: { name: "Added sugar", sub: true },
-  total_fat: { name: "Fat" },
-  saturated_fat: { name: "Saturated fat", sub: true },
-  trans_fat: { name: "Trans fat", sub: true },
-  cholesterol: { name: "Cholesterol" },
-  sodium: { name: "Sodium" },
+  energy_kcal: {},
+  protein: {},
+  carbohydrate: {},
+  sugar: { sub: true },
+  added_sugar: { sub: true },
+  total_fat: {},
+  saturated_fat: { sub: true },
+  trans_fat: { sub: true },
+  cholesterol: {},
+  sodium: {},
 };
 
 /** The four numbers shown as tiles. */
 const TILES: readonly TileSpec[] = [
-  { key: "sugar", name: "Sugar", unitShown: true },
-  { key: "sodium", name: "Sodium", unitShown: true },
-  { key: "total_fat", name: "Fat", unitShown: true },
-  { key: "energy_kcal", name: "Energy", unitShown: false },
+  { key: "sugar", unitShown: true },
+  { key: "sodium", unitShown: true },
+  { key: "total_fat", unitShown: true },
+  { key: "energy_kcal", unitShown: false },
 ];
 
 /** "100 g" or "100 ml", whichever the label used. */
@@ -140,15 +144,16 @@ export function decidedFor(
 /** Every nutrient the label gave, in label order. */
 export function nutritionRows(
   nutrition: Nutrition,
-  flagged: FlaggedNutrients
+  flagged: FlaggedNutrients,
+  t: TFunction
 ): NutritionRow[] {
   const rows: NutritionRow[] = [];
   for (const key of NUTRIENT_KEYS) {
     const value = readValue(nutrition, key);
     if (value === undefined) continue;
-    const { name, sub } = NUTRIENT_LABELS[key];
+    const { sub } = NUTRIENT_LABELS[key];
     rows.push({
-      name,
+      name: t(`nutrients.${key}`),
       value: format(value, LABEL_NUTRIENTS[key]),
       sub: sub === true,
       tone: flagged.get(key),
@@ -158,9 +163,13 @@ export function nutritionRows(
 }
 
 /** The four key numbers; one the label didn't give shows a dash. */
-export function tiles(nutrition: Nutrition, flagged: FlaggedNutrients): Tile[] {
-  return TILES.map(({ key, name, unitShown }) => ({
-    name,
+export function tiles(
+  nutrition: Nutrition,
+  flagged: FlaggedNutrients,
+  t: TFunction
+): Tile[] {
+  return TILES.map(({ key, unitShown }) => ({
+    name: t(`nutrients.${key}`),
     value: tileValue(
       readValue(nutrition, key),
       unitShown ? LABEL_NUTRIENTS[key] : ""

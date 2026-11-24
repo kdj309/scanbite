@@ -18,6 +18,7 @@ import type {
   ProgressRingProps,
   VideoCaptureProps,
 } from "./label.types";
+import { useTranslation } from "react-i18next";
 
 type Mode = "video" | "photos";
 
@@ -25,7 +26,11 @@ type Mode = "video" | "photos";
  * The sides to show, in order. The front comes first: without it the name
  * and brand can't be read, and the product shows as "unknown".
  */
-const SIDES = ["Front of the pack", "Ingredients", "Nutrition table"];
+const SIDES = [
+  "label.sideFront",
+  "label.sideIngredients",
+  "label.sideNutrition",
+] as const;
 
 /** A label video: every side shown once, short enough to upload. */
 const MIN_SECONDS = SIDES.length * SIDE_SECONDS;
@@ -43,6 +48,7 @@ export function LabelCapture({
   onDone,
   onCancel,
 }: LabelCaptureProps) {
+  const { t } = useTranslation();
   const camera = useRef<CameraView>(null);
   const [mode, setMode] = useState<Mode>("video");
   const [ready, setReady] = useState(false);
@@ -59,7 +65,7 @@ export function LabelCapture({
       if (__DEV__) {
         console.warn("Preparing the label failed", cause);
       }
-      setError("Couldn’t use that. Please try again.");
+      setError(t("label.useFailed"));
       setPreparing(false);
     }
   }
@@ -74,9 +80,7 @@ export function LabelCapture({
         // The label is what matters; no microphone needed.
         mute
         onCameraReady={() => setReady(true)}
-        onMountError={() =>
-          setError("Couldn’t start the camera. Close this and try again.")
-        }
+        onMountError={() => setError(t("label.cameraFailed"))}
       />
       <SafeAreaView style={styles.overlay}>
         <View style={styles.banner}>
@@ -102,7 +106,7 @@ export function LabelCapture({
           <View
             style={styles.modes}
             accessibilityRole="radiogroup"
-            accessibilityLabel="Capture mode"
+            accessibilityLabel={t("label.captureMode")}
           >
             {(["video", "photos"] as const).map((option) => (
               <Pressable
@@ -119,7 +123,7 @@ export function LabelCapture({
                   variant="label"
                   color={mode === option ? "brand" : "onBrand"}
                 >
-                  {option === "video" ? "Video" : "Photos"}
+                  {option === "video" ? t("label.video") : t("label.photos")}
                 </Text>
               </Pressable>
             ))}
@@ -142,8 +146,8 @@ export function LabelCapture({
               <ActivityIndicator color={colors.onBrand} />
               <Text variant="title" color="onBrand">
                 {mode === "video"
-                  ? "Picking the clearest frames…"
-                  : "Getting the photos ready…"}
+                  ? t("label.pickingFrames")
+                  : t("label.preparingPhotos")}
               </Text>
             </View>
           ) : mode === "video" ? (
@@ -158,7 +162,7 @@ export function LabelCapture({
               onRecorded={(uri, seconds) =>
                 void finish(() => videoFrames(uri, seconds))
               }
-              onFailed={() => setError("Couldn’t record. Please try again.")}
+              onFailed={() => setError(t("label.recordFailed"))}
             />
           ) : (
             <PhotoCapture
@@ -181,6 +185,7 @@ function VideoCapture({
   onRecorded,
   onFailed,
 }: VideoCaptureProps) {
+  const { t } = useTranslation();
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
@@ -219,14 +224,16 @@ function VideoCapture({
 
   const canStop = seconds >= MIN_SECONDS;
   // Blur comes from distance and movement: ask for each side close and still.
-  let title = "Hold each side close and still";
-  let hint = "Front, ingredients, then the nutrition table · 2 seconds each";
+  let title: string = t("label.holdTitle");
+  let hint: string = t("label.holdHint");
   if (recording) {
     const side = Math.min(SIDES.length - 1, Math.floor(seconds / SIDE_SECONDS));
-    title = `${side === 0 ? "" : "Now: "}${SIDES[side]}, close and still`;
+    title = t(side === 0 ? "label.sideFirst" : "label.sideNext", {
+      side: t(SIDES[side]),
+    });
     hint = canStop
-      ? `Tap to stop · stops by itself in ${Math.ceil(MAX_SECONDS - seconds)}s`
-      : `Keep going · ${Math.ceil(MIN_SECONDS - seconds)}s until you can stop`;
+      ? t("label.tapToStop", { seconds: Math.ceil(MAX_SECONDS - seconds) })
+      : t("label.keepGoing", { seconds: Math.ceil(MIN_SECONDS - seconds) });
   }
 
   return (
@@ -245,7 +252,7 @@ function VideoCapture({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              recording ? "Stop recording" : "Start recording"
+              recording ? t("label.stopRecording") : t("label.startRecording")
             }
             disabled={!ready || (recording && !canStop)}
             onPress={() =>
@@ -301,6 +308,7 @@ function ProgressRing({ progress }: ProgressRingProps) {
 }
 
 function PhotoCapture({ camera, ready, onSend }: PhotoCaptureProps) {
+  const { t } = useTranslation();
   // A slot per side, so retaking one doesn't shift the others.
   const [photos, setPhotos] = useState<(string | undefined)[]>([]);
   const taken = photos.filter((uri): uri is string => uri !== undefined);
@@ -333,8 +341,12 @@ function PhotoCapture({ camera, ready, onSend }: PhotoCaptureProps) {
     <>
       <Text variant="title" color="onBrand" style={styles.centered}>
         {nextSlot === undefined
-          ? `All ${MAX_PHOTOS} done`
-          : `${SIDES[nextSlot]} · ${nextSlot + 1} of ${MAX_PHOTOS}`}
+          ? t("label.allDone", { count: MAX_PHOTOS })
+          : t("label.photoOf", {
+              side: t(SIDES[nextSlot]),
+              n: nextSlot + 1,
+              count: MAX_PHOTOS,
+            })}
       </Text>
       <View style={styles.slots}>
         {Array.from({ length: MAX_PHOTOS }, (_, i) => (
@@ -348,7 +360,7 @@ function PhotoCapture({ camera, ready, onSend }: PhotoCaptureProps) {
                 />
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Retake photo ${i + 1}`}
+                  accessibilityLabel={t("label.retake", { n: i + 1 })}
                   onPress={() =>
                     setPhotos((all) =>
                       all.map((uri, j) => (j === i ? undefined : uri))
@@ -372,7 +384,7 @@ function PhotoCapture({ camera, ready, onSend }: PhotoCaptureProps) {
         <View style={styles.side} />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Take photo"
+          accessibilityLabel={t("label.takePhoto")}
           disabled={!ready || taking || nextSlot === undefined}
           onPress={() => void shoot()}
           style={styles.shutter}
@@ -386,7 +398,7 @@ function PhotoCapture({ camera, ready, onSend }: PhotoCaptureProps) {
               onPress={() => onSend(taken)}
               style={styles.send}
             >
-              <Text variant="label">Send</Text>
+              <Text variant="label">{t("label.send")}</Text>
             </Pressable>
           )}
         </View>

@@ -1,4 +1,5 @@
 import type { Verdict } from "@foodscanner/shared";
+import { i18n } from "@/i18n/i18n";
 import {
   basis,
   decidedFor,
@@ -20,6 +21,8 @@ import {
 } from "./fixtures";
 
 /** A real label: Adukale potato chips, per 100 g. */
+const t = i18n.t;
+
 const CHIPS = {
   energy_kcal_per_100g: 546,
   carbohydrate_per_100g: 54,
@@ -43,9 +46,9 @@ const verdict = (flags: [string | undefined, FlagTone][]): Verdict => ({
 
 describe("how we decided", () => {
   it("names where the facts came from", () => {
-    expect(sourceLine("catalog")).toBe("From Open Food Facts");
-    expect(sourceLine("ai_photos")).toBe("Read by AI from the label");
-    expect(sourceLine("label_check")).toBe("Checked from your label");
+    expect(sourceLine("catalog", t)).toBe("From Open Food Facts");
+    expect(sourceLine("ai_photos", t)).toBe("Read by AI from the label");
+    expect(sourceLine("label_check", t)).toBe("Checked from your label");
   });
 
   it("marks the nutrient a flag read, per 100 g or 100 ml", () => {
@@ -74,7 +77,7 @@ describe("how we decided", () => {
   });
 
   it("shows the four key numbers, sodium in its flag's tone", () => {
-    expect(tiles(CHIPS, new Map([["sodium", "yellow"]]))).toEqual([
+    expect(tiles(CHIPS, new Map([["sodium", "yellow"]]), t)).toEqual([
       { name: "Sugar", value: "3 g", tone: undefined },
       { name: "Sodium", value: "890 mg", tone: "yellow" },
       { name: "Fat", value: "34 g", tone: undefined },
@@ -84,7 +87,7 @@ describe("how we decided", () => {
 
   it("lists only what the label gave, in label order", () => {
     expect(
-      nutritionRows(CHIPS, new Map()).map((row) => [row.name, row.sub])
+      nutritionRows(CHIPS, new Map(), t).map((row) => [row.name, row.sub])
     ).toEqual([
       ["Energy", false],
       ["Carbohydrate", false],
@@ -100,7 +103,7 @@ describe("how we decided", () => {
   });
 
   it("shows a dash for a key number the label didn't give", () => {
-    expect(tiles({ sugar_per_100g: 3 }, new Map())[1].value).toBe("–");
+    expect(tiles({ sugar_per_100g: 3 }, new Map(), t)[1].value).toBe("–");
   });
 
   describe("decidedFor", () => {

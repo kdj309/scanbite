@@ -36,6 +36,7 @@ export function DecidedScreen({
   members,
   memberId,
 }: DecidedScreenProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { person, verdict, flagged } = decidedFor(result, members, memberId);
 
@@ -58,11 +59,11 @@ export function DecidedScreen({
       >
         {verdict && <ChecksCard verdict={verdict} />}
         <NutrientTiles
-          tiles={tiles(result.nutrition, flagged)}
+          tiles={tiles(result.nutrition, flagged, t)}
           basis={basis(result.nutrition)}
         />
         <LabelDetails
-          rows={nutritionRows(result.nutrition, flagged)}
+          rows={nutritionRows(result.nutrition, flagged, t)}
           ingredients={result.ingredients}
         />
         <Pressable
@@ -85,12 +86,17 @@ export function DecidedUnavailable({
   message,
   onRetry,
 }: DecidedUnavailableProps) {
+  const { t } = useTranslation();
   return (
     <BrandScreen onBack={closeScreen} header={<Title />}>
       <View style={styles.center}>
         <Text>{message}</Text>
         {onRetry && (
-          <Button title="Try again" variant="secondary" onPress={onRetry} />
+          <Button
+            title={t("common.tryAgain")}
+            variant="secondary"
+            onPress={onRetry}
+          />
         )}
       </View>
     </BrandScreen>
@@ -98,9 +104,10 @@ export function DecidedUnavailable({
 }
 
 function Title() {
+  const { t } = useTranslation();
   return (
     <Text variant="h1" color="onBrand" accessibilityRole="header">
-      How we decided
+      {t("decided.title")}
     </Text>
   );
 }
@@ -135,7 +142,7 @@ function DecidedHeader({ productName, person, source }: DecidedHeaderProps) {
       <View style={styles.source}>
         <Icon name="label" size={16} color={colors.onBrand} />
         <Text variant="label" color="onBrand">
-          {sourceLine(source)}
+          {sourceLine(source, t)}
         </Text>
       </View>
     </>
@@ -144,10 +151,11 @@ function DecidedHeader({ productName, person, source }: DecidedHeaderProps) {
 
 /** Flags in their verdict colour, gaps, then what passed. */
 function ChecksCard({ verdict }: ChecksCardProps) {
+  const { t } = useTranslation();
   return (
     <View>
       <Text variant="caption" style={styles.section}>
-        What we checked
+        {t("verdict.whatWeChecked")}
       </Text>
       <View style={styles.card}>
         {verdict.reasons.map((reason) => {
@@ -182,10 +190,11 @@ function ChecksCard({ verdict }: ChecksCardProps) {
 
 /** The four key numbers; a flagged one takes its flag's colour. */
 function NutrientTiles({ tiles, basis }: NutrientTilesProps) {
+  const { t } = useTranslation();
   return (
     <View>
       <Text variant="caption" style={styles.section}>
-        Per {basis}
+        {t("decided.per", { basis })}
       </Text>
       <View style={styles.tiles}>
         {tiles.map((tile) => {
@@ -195,7 +204,7 @@ function NutrientTiles({ tiles, basis }: NutrientTilesProps) {
               key={tile.name}
               style={[styles.tile, tint && { backgroundColor: tint.tint }]}
               accessible
-              accessibilityLabel={`${tile.name} ${tile.value}${tile.tone ? ", flagged" : ""}`}
+              accessibilityLabel={`${tile.name} ${tile.value}${tile.tone ? `, ${t("decided.flagged")}` : ""}`}
             >
               <Text
                 variant="label"
@@ -221,6 +230,7 @@ function NutrientTiles({ tiles, basis }: NutrientTilesProps) {
 
 /** The full label: nutrition table and ingredients, one open at a time. */
 function LabelDetails({ rows, ingredients }: LabelDetailsProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<LabelSection>();
   const toggle = (section: LabelSection) =>
     setOpen((current) => (current === section ? undefined : section));
@@ -228,7 +238,7 @@ function LabelDetails({ rows, ingredients }: LabelDetailsProps) {
   return (
     <View style={styles.card}>
       <ExpandRow
-        title="All nutrition"
+        title={t("decided.allNutrition")}
         open={open === "nutrition"}
         onPress={() => toggle("nutrition")}
       />
@@ -258,7 +268,7 @@ function LabelDetails({ rows, ingredients }: LabelDetailsProps) {
         })}
       <View style={styles.divider} />
       <ExpandRow
-        title={`Ingredients (${ingredients.length})`}
+        title={t("decided.ingredients", { count: ingredients.length })}
         open={open === "ingredients"}
         onPress={() => toggle("ingredients")}
       />

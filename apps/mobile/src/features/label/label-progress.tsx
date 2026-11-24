@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,15 +17,16 @@ import type {
   ReadingProps,
   SheetProps,
 } from "./label.types";
+import { useTranslation } from "react-i18next";
 
 /** What the sheet shows while and after the label is read (design S10, 10a, 10b). */
 export type LabelState = "sending" | "processing" | "needs_review" | "failed";
 
 const STEPS = [
-  "Reading the label",
-  "Checking ingredients & nutrition",
-  "Matching your family",
-];
+  "label.stepReading",
+  "label.stepChecking",
+  "label.stepMatching",
+] as const;
 
 /** Roughly when each step starts, while we wait (it takes about a minute). */
 const STEP_AFTER_SECONDS = [0, 8, 25];
@@ -52,12 +54,13 @@ export function LabelProgress({
   onRetry,
   onHome,
 }: LabelProgressProps) {
+  const { t } = useTranslation();
   if (state === "needs_review") {
     return (
       <Sheet
         tint={colors.brandTint}
-        title="Taking a closer look"
-        line="Thanks for adding it!"
+        title={t("label.closerLook")}
+        line={t("label.thanks")}
       >
         <View style={styles.note}>
           <View style={styles.info}>
@@ -66,14 +69,13 @@ export function LabelProgress({
             </Text>
           </View>
           <Text variant="bodyStrong" style={styles.fill}>
-            Part of the label was hard to read, so a person will check it. I’ll
-            let you know when it’s ready.
+            {t("label.hardToRead")}
           </Text>
         </View>
         <View style={styles.actions}>
-          <Button title="Scan the next product" onPress={onScanNext} />
+          <Button title={t("label.scanNext")} onPress={onScanNext} />
           <Button
-            title="Back to Home"
+            title={t("label.backHome")}
             variant="link"
             onPress={onHome}
             style={styles.centerSelf}
@@ -86,20 +88,17 @@ export function LabelProgress({
     return (
       <Sheet
         tint={colors.mangoTint}
-        title="Couldn’t read the label"
-        line="Let’s try once more."
+        title={t("label.couldntRead")}
+        line={t("label.tryOnce")}
       >
         <View style={styles.tips}>
-          <Text variant="title">Tips for a clear shot</Text>
-          <Text color="secondary">
-            · Good light, no glare on the pack{"\n"}· Fill the frame with the
-            ingredients or nutrition table{"\n"}· Hold still for a second
-          </Text>
+          <Text variant="title">{t("label.tipsTitle")}</Text>
+          <Text color="secondary">{t("label.tips")}</Text>
         </View>
         <View style={styles.actions}>
-          <Button title="Try again" onPress={onRetry} />
+          <Button title={t("common.tryAgain")} onPress={onRetry} />
           <Button
-            title="Not now"
+            title={t("label.notNow")}
             variant="link"
             onPress={onHome}
             style={styles.centerSelf}
@@ -119,23 +118,20 @@ export function LabelProgress({
 
 /** "You added a new product!" while the label is read (design S10). */
 function Reading({ sending, labelCheck, onScanNext }: ReadingProps) {
+  const { t } = useTranslation();
   const seconds = useSeconds(!sending);
   return (
     <Sheet
       tint={colors.mango}
-      title={labelCheck ? "Checking your label" : "You added a new product!"}
-      line={
-        labelCheck
-          ? "Only you will see this result, in your recent scans."
-          : "Everyone who scans it next gets the answer instantly."
-      }
+      title={labelCheck ? t("label.checkingYours") : t("label.addedNew")}
+      line={labelCheck ? t("label.onlyYou") : t("label.everyoneNext")}
       jump
     >
       <Checklist sending={sending} />
       <Text variant="caption" accessibilityLiveRegion="polite">
-        {waitingCaption(sending, seconds)}
+        {waitingCaption(sending, seconds, t)}
       </Text>
-      <Button title="Scan the next product" onPress={onScanNext} />
+      <Button title={t("label.scanNext")} onPress={onScanNext} />
     </Sheet>
   );
 }
@@ -145,18 +141,36 @@ function Reading({ sending, labelCheck, onScanNext }: ReadingProps) {
  * the background and the upload stalls (seen 2026-11-22). Once sent,
  * leaving is fine: the result comes as a notification.
  */
-function waitingCaption(sending: boolean, seconds: number): string {
+function waitingCaption(
+  sending: boolean,
+  seconds: number,
+  t: TFunction
+): string {
   if (sending) {
-    return "Keep ScanBite open while it sends.";
+    return t("label.keepOpen");
   }
   if (seconds >= SLOW_SECONDS) {
-    return "This is taking longer than usual. I’ll let you know when it’s ready.";
+    return t("label.slow");
   }
-  return "Keep shopping. I’ll show the result here as soon as it’s ready.";
+  return t("label.keepShopping");
+}
+
+/** "Reading the label, done" for screen readers. */
+function stepLabel(
+  step: string,
+  done: boolean,
+  now: boolean,
+  t: TFunction
+): string {
+  if (done) {
+    return t("label.stepDone", { step });
+  }
+  return now ? t("label.stepNow", { step }) : step;
 }
 
 /** The three steps, ticking along while we wait. */
 function Checklist({ sending }: ChecklistProps) {
+  const { t } = useTranslation();
   const seconds = useSeconds(!sending);
   const current = sending
     ? 0
@@ -181,9 +195,9 @@ function Checklist({ sending }: ChecklistProps) {
             <Text
               variant="title"
               color={done || now ? "ink" : "secondary"}
-              accessibilityLabel={`${label}${done ? ", done" : now ? ", in progress" : ""}`}
+              accessibilityLabel={stepLabel(t(label), done, now, t)}
             >
-              {label}
+              {t(label)}
             </Text>
           </View>
         );

@@ -13,7 +13,12 @@ export function LanguageRow() {
     <>
       <LinkRow
         icon="globe"
-        label={t("language.row")}
+        // Always also in English, so anyone can find the way back.
+        label={
+          i18n.language === "en"
+            ? t("language.row")
+            : `${t("language.row")} · Language`
+        }
         value={languageOption(i18n.language as AppLanguage).label}
         onPress={() => setOpen(true)}
       />
