@@ -1,14 +1,16 @@
+import type { TFunction } from "i18next";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { SEVERITY_WORDS, Text, type VerdictTone } from "@/components";
+import type { VerdictTone } from "@/components";
+import { Text } from "@/components";
 import { VerdictRing } from "@/features/scans/verdict-ring";
 import { colors, radii, spacing } from "@/theme";
 import { ALL } from "./view";
 import type { PersonSwitcherProps } from "./verdict.types";
+import { useTranslation } from "react-i18next";
 
-const WORDS: Record<VerdictTone, string> = {
-  ...SEVERITY_WORDS,
-  none: "Add info",
-};
+function toneWord(tone: VerdictTone, t: TFunction): string {
+  return tone === "none" ? t("verdict2.addInfo") : t(`severity.${tone}`);
+}
 
 /** "See it for": each person as a ring in their verdict (design S2). */
 export function PersonSwitcher({
@@ -16,12 +18,13 @@ export function PersonSwitcher({
   selected,
   onSelect,
 }: PersonSwitcherProps) {
+  const { t } = useTranslation();
   // With All + 5 people the names stop fitting: fixed-width tiles scroll.
   const crowded = options.length >= 6;
   return (
     <View>
       <Text variant="caption" style={styles.heading}>
-        See it for
+        {t("verdict2.seeItFor")}
       </Text>
       <ScrollView
         horizontal
@@ -29,7 +32,7 @@ export function PersonSwitcher({
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={[styles.row, !crowded && styles.fit]}
         accessibilityRole="radiogroup"
-        accessibilityLabel="See it for"
+        accessibilityLabel={t("verdict2.seeItFor")}
       >
         {options.map((option) => {
           const on = option.id === selected;
@@ -38,7 +41,7 @@ export function PersonSwitcher({
               key={option.id}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              accessibilityLabel={`${option.name}, ${WORDS[option.severity]}`}
+              accessibilityLabel={`${option.name}, ${toneWord(option.severity, t)}`}
               onPress={() => onSelect(option.id)}
               style={[
                 styles.person,
@@ -57,7 +60,7 @@ export function PersonSwitcher({
                 {option.name}
               </Text>
               <Text variant="caption" numberOfLines={1}>
-                {WORDS[option.severity]}
+                {toneWord(option.severity, t)}
               </Text>
             </Pressable>
           );

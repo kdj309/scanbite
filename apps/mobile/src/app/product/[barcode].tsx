@@ -9,9 +9,11 @@ import { UnreadLabel } from "@/features/verdict/unread-label";
 import { Verdict } from "@/features/verdict/verdict-screen";
 import { screenGutter, spacing } from "@/theme";
 import type { ProductParams } from "@/features/verdict/verdict.types";
+import { useTranslation } from "react-i18next";
 
 /** One product's verdict, for each person (design S2 Avoid, S5 Safe). */
 export default function Product() {
+  const { t } = useTranslation();
   const { barcode, for: scannedFor } = useLocalSearchParams<ProductParams>();
   const product = useProduct(barcode);
   const household = useHousehold();
@@ -24,7 +26,7 @@ export default function Product() {
       <View style={styles.center}>
         <Text>Can’t load this product right now.</Text>
         <Button
-          title="Try again"
+          title={t("common.tryAgain")}
           variant="secondary"
           onPress={() => void product.refetch()}
         />
@@ -34,7 +36,7 @@ export default function Product() {
     );
   }
   if (!product.data.found) {
-    return <ComingNext title="We don’t know this product yet" />;
+    return <ComingNext title={t("decided.unknownProduct")} />;
   }
   if (!product.data.product.has_ingredients) {
     return (

@@ -7,17 +7,9 @@ import {
 } from "react-native";
 import { Icon } from "@/components/atoms/icon";
 import { Text } from "@/components/atoms/text";
-import {
-  SEVERITY_WORDS,
-  VERDICT_MARKS,
-  type VerdictTone,
-} from "@/components/verdict-tone";
+import { VERDICT_MARKS, type VerdictTone } from "@/components/verdict-tone";
 import { colors, radii, severityColors } from "@/theme";
-
-const WORDS: Record<VerdictTone, string> = {
-  ...SEVERITY_WORDS,
-  none: "Analyze for you",
-};
+import { useTranslation } from "react-i18next";
 
 export type SeverityBadgeProps = Omit<ViewProps, "style" | "children"> & {
   severity: VerdictTone;
@@ -36,7 +28,10 @@ export function SeverityBadge({
   style,
   ...rest
 }: SeverityBadgeProps) {
-  const words = label ?? WORDS[severity];
+  const { t } = useTranslation();
+  const words =
+    label ??
+    (severity === "none" ? t("verdict.analyzeYou") : t(`severity.${severity}`));
   const tone = severity === "none" ? undefined : severityColors[severity];
   const content = tone?.onSolid ?? colors.brandText;
   return (

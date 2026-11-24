@@ -9,9 +9,11 @@ import {
   sheetBottomPadding,
 } from "@/theme";
 import type { WhySheetProps } from "./verdict.types";
+import { useTranslation } from "react-i18next";
 
 /** "Why does this matter?" for one rule (design S3). */
 export function WhySheet({ explainer, forWhom, onClose }: WhySheetProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -22,7 +24,7 @@ export function WhySheet({ explainer, forWhom, onClose }: WhySheetProps) {
     >
       <Pressable
         style={styles.backdrop}
-        accessibilityLabel="Close"
+        accessibilityLabel={t("common.close")}
         onPress={onClose}
       />
       {explainer && (
@@ -36,7 +38,11 @@ export function WhySheet({ explainer, forWhom, onClose }: WhySheetProps) {
             <Text variant="h1" accessibilityRole="header" style={styles.fill}>
               {explainer.title}
             </Text>
-            <IconButton icon="close" label="Close" onPress={onClose} />
+            <IconButton
+              icon="close"
+              label={t("common.close")}
+              onPress={onClose}
+            />
           </View>
           <ScrollView contentContainerStyle={styles.body}>
             <Text>{explainer.explainer}</Text>
@@ -50,9 +56,15 @@ export function WhySheet({ explainer, forWhom, onClose }: WhySheetProps) {
                 <Text>{explainer.addendum}</Text>
               </View>
             )}
-            <Text variant="caption">Source: {explainer.citations}</Text>
+            <Text variant="caption">
+              {t("verdict2.source", { citations: explainer.citations })}
+            </Text>
           </ScrollView>
-          <Button title="Got it" variant="secondary" onPress={onClose} />
+          <Button
+            title={t("verdict2.gotIt")}
+            variant="secondary"
+            onPress={onClose}
+          />
         </View>
       )}
     </Modal>

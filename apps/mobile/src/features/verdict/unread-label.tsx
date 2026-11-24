@@ -5,6 +5,7 @@ import { Bitey, Button, Icon, IconButton, Text } from "@/components";
 import { colors, fonts, radii, screenGutter, spacing } from "@/theme";
 import { closeScreen } from "@/navigation/close-screen";
 import type { UnreadLabelProps } from "./verdict.types";
+import { useTranslation } from "react-i18next";
 
 /**
  * A product whose label was read but whose ingredients weren't (design
@@ -13,6 +14,7 @@ import type { UnreadLabelProps } from "./verdict.types";
  * (a label check starts a new check instead).
  */
 export function UnreadLabel({ barcode, result, scannedFor }: UnreadLabelProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { product } = result;
   const details = [product.brand, product.quantity].filter(Boolean).join(" · ");
@@ -25,7 +27,7 @@ export function UnreadLabel({ barcode, result, scannedFor }: UnreadLabelProps) {
           <View style={styles.bar}>
             <IconButton
               icon="chevronLeft"
-              label="Back"
+              label={t("common.back")}
               onPress={closeScreen}
               style={styles.barButton}
             />
@@ -54,7 +56,7 @@ export function UnreadLabel({ barcode, result, scannedFor }: UnreadLabelProps) {
           </View>
           <View style={styles.badge}>
             <Icon name="question" size={18} color={colors.inkSecondary} />
-            <Text style={styles.badgeText}>No result</Text>
+            <Text style={styles.badgeText}>{t("verdict2.noResult")}</Text>
           </View>
         </View>
         <View style={styles.sheet}>
@@ -62,16 +64,16 @@ export function UnreadLabel({ barcode, result, scannedFor }: UnreadLabelProps) {
             <View style={styles.bitey}>
               <Bitey size={62} />
             </View>
-            <Text style={styles.title}>Couldn’t read the label</Text>
+            <Text style={styles.title}>{t("verdict2.unreadTitle")}</Text>
             <Text color="secondary" style={styles.line}>
-              The ingredients weren’t clear. Show me the whole label again?
+              {t("verdict2.unreadLine")}
             </Text>
           </View>
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <Button
-          title="Scan the label again"
+          title={t("verdict2.scanLabelAgain")}
           icon="camera"
           onPress={() =>
             router.replace({
@@ -84,7 +86,7 @@ export function UnreadLabel({ barcode, result, scannedFor }: UnreadLabelProps) {
           }
         />
         <Button
-          title="Scan another"
+          title={t("verdict2.scanAnother")}
           variant="link"
           onPress={() =>
             router.replace({ pathname: "/scan", params: forParam })

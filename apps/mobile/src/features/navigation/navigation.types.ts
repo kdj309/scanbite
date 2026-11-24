@@ -1,6 +1,6 @@
 import type { IconName } from "@/components";
 
 export interface TabMeta {
-  label: string;
+  label: "home" | "family";
   icon: IconName;
 }

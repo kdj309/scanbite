@@ -3,12 +3,14 @@ import * as SecureStore from "expo-secure-store";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Bitey, Text } from "@/components";
 import { colors, minTouchTarget, radii, spacing } from "@/theme";
+import { useTranslation } from "react-i18next";
 
 const KEY = "scanbite.verdict-tip-seen";
 const queryKey = ["verdict-tip-seen"] as const;
 
 /** Bitey's one-time "I'm not a doctor" note on the first verdict (design S2). */
 export function DisclaimerTip() {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const seen = useQuery({
     queryKey,
@@ -22,7 +24,7 @@ export function DisclaimerTip() {
     <View style={styles.tip}>
       <Bitey size={34} />
       <Text variant="label" style={styles.text}>
-        I use FSSAI food limits and your family’s conditions. I’m not a doctor.
+        {t("verdict2.tip")}
       </Text>
       <Pressable
         accessibilityRole="button"
@@ -33,7 +35,7 @@ export function DisclaimerTip() {
         style={styles.gotIt}
       >
         <Text variant="label" color="onBrand">
-          Got it
+          {t("verdict2.gotIt")}
         </Text>
       </Pressable>
     </View>
