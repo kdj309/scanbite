@@ -11,7 +11,7 @@ import {
   scanSummary,
   timeAgo,
 } from "./recent";
-import { memberInitials } from "@/features/household/member-avatar";
+import { memberInitial } from "@/features/household/members";
 import { VerdictRing } from "./verdict-ring";
 import type { MoreRingProps, RecentScanRowProps } from "./scans.types";
 
@@ -87,10 +87,7 @@ export function RecentScanRow({
               { zIndex: rings.shown.length - i },
             ]}
           >
-            <VerdictRing
-              initials={memberInitials(member).charAt(0)}
-              severity={s}
-            />
+            <VerdictRing initials={memberInitial(member, t)} severity={s} />
           </View>
         ))}
         {rings.more > 0 && (

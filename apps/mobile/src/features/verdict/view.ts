@@ -7,7 +7,7 @@ import type {
 } from "@foodscanner/shared";
 import type { TFunction } from "i18next";
 import type { VerdictTone } from "@/components";
-import { healthChecks } from "@/features/household/members";
+import { healthChecks, memberInitial } from "@/features/household/members";
 import { joinNames, sentenceName } from "@/features/scans/recent";
 import type { FlagGroup } from "./verdict.types";
 
@@ -37,6 +37,8 @@ export type VerdictView = {
 export type PersonOption = {
   id: string;
   name: string;
+  /** On their ring: a first letter, or the language's own for "you". */
+  initial: string;
   severity: VerdictTone;
 };
 
@@ -76,10 +78,16 @@ export function personOptions(
   t: TFunction
 ): PersonOption[] {
   return [
-    { id: ALL, name: t("verdict.all"), severity: result.overall.severity },
+    {
+      id: ALL,
+      name: t("verdict.all"),
+      initial: "",
+      severity: result.overall.severity,
+    },
     ...people(result, members).map(({ member, verdict }): PersonOption => ({
       id: member.id,
       name: member.relationship === "self" ? t("common.you") : member.name,
+      initial: memberInitial(member, t),
       severity: verdict.has_health_profile ? verdict.verdict.severity : "none",
     })),
   ];
@@ -137,10 +145,10 @@ function personView({ member, verdict }: Person, t: TFunction): VerdictView {
       severity: t(`severity.${severity}`),
       who: name,
     }),
-    checkedFor: t("verdict.checkedForNamed", {
-      name,
-      checks: shortList(checks),
-    }),
+    checkedFor:
+      member.relationship === "self"
+        ? t("verdict2.checkedForYou", { checks: shortList(checks) })
+        : t("verdict.checkedForNamed", { name, checks: shortList(checks) }),
   };
   const [main, ...rest] = reasons;
   if (main && isFlag(main)) {

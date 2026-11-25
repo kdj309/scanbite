@@ -21,6 +21,17 @@ export function ownName(
     : member.name;
 }
 
+/**
+ * One letter for a small ring. Cutting "ನೀವು" to its first character would
+ * drop the vowel sign, so "you" has its own initial in each language.
+ */
+export function memberInitial(
+  member: Pick<HouseholdMember, "relationship" | "name">,
+  t: TFunction
+): string {
+  return ownName(member)?.charAt(0).toUpperCase() ?? t("common.youInitial");
+}
+
 /** For sentences ("Avoid for you"): you're always "You". */
 export function displayName(
   member: Pick<HouseholdMember, "relationship" | "name">,

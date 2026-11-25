@@ -29,6 +29,8 @@ export const kn: Translations = {
     them: "ಅವರು",
     allergies: "ಅಲರ್ಜಿ",
     tryAgain: "ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ",
+    youInitial: "ನೀ",
+    youAvatar: "ನೀ",
   },
   setup: {
     addSay:
@@ -416,6 +418,9 @@ export const kn: Translations = {
     unreadLine: "ಪದಾರ್ಥಗಳು ಸ್ಪಷ್ಟವಾಗಿರಲಿಲ್ಲ. ಇಡೀ ಲೇಬಲ್ ಮತ್ತೆ ತೋರಿಸುವಿರಾ?",
     scanLabelAgain: "ಲೇಬಲ್ ಮತ್ತೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
     howScanBiteDecides: "ScanBite ಹೇಗೆ ನಿರ್ಧರಿಸುತ್ತದೆ",
+    hide: "ಮರೆಮಾಡಿ",
+    seeAll: "ಎಲ್ಲಾ ನೋಡಿ",
+    checkedForYou: "ನಿಮಗಾಗಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ · {{checks}}",
   },
   better2: {
     notPerfect: "ಉತ್ತಮ, ಆದರೆ ಪರಿಪೂರ್ಣವಲ್ಲ",

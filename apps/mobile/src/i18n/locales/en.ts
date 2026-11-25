@@ -31,6 +31,8 @@ export const en = {
     them: "them",
     allergies: "allergies",
     tryAgain: "Try again",
+    youInitial: "Y",
+    youAvatar: "You",
   },
   setup: {
     addSay: "Who’s joining your family? I’ll check every scan for them too.",
@@ -400,6 +402,9 @@ export const en = {
     unreadLine: "The ingredients weren’t clear. Show me the whole label again?",
     scanLabelAgain: "Scan the label again",
     howScanBiteDecides: "How ScanBite decides",
+    hide: "Hide",
+    seeAll: "See all",
+    checkedForYou: "Checked for you · {{checks}}",
   },
   better2: {
     notPerfect: "Better, not perfect",

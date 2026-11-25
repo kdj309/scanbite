@@ -29,6 +29,8 @@ export const hi: Translations = {
     them: "उन्हें",
     allergies: "एलर्जी",
     tryAgain: "फिर से कोशिश करें",
+    youInitial: "आ",
+    youAvatar: "आप",
   },
   setup: {
     addSay:
@@ -401,6 +403,9 @@ export const hi: Translations = {
     unreadLine: "सामग्री साफ़ नहीं थी। पूरा लेबल फिर से दिखाएँगे?",
     scanLabelAgain: "लेबल फिर से स्कैन करें",
     howScanBiteDecides: "ScanBite कैसे तय करता है",
+    hide: "छिपाएँ",
+    seeAll: "सब देखें",
+    checkedForYou: "आपके लिए जाँचा · {{checks}}",
   },
   better2: {
     notPerfect: "बेहतर, पर पूरी तरह नहीं",

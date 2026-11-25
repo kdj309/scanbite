@@ -54,7 +54,7 @@ export function PersonSwitcher({
                 size={40}
                 {...(option.id === ALL
                   ? { icon: "family" as const }
-                  : { initials: option.name.charAt(0).toUpperCase() })}
+                  : { initials: option.initial })}
               />
               <Text variant="label" numberOfLines={1}>
                 {option.name}

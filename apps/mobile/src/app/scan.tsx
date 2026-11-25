@@ -23,7 +23,6 @@ import {
   parseBarcode,
 } from "@/features/scanner/barcode";
 import { createScan, refreshRecentScans } from "@/features/scans/api";
-import { sentenceName } from "@/features/scans/recent";
 import { LabelFlow } from "@/features/label/label-flow";
 import { productQueryKey } from "@/features/verdict/api";
 import { useLoop } from "@/hooks/use-loop";
@@ -257,7 +256,9 @@ function Scanner({
           {member && (
             <View style={styles.forChip}>
               <Text variant="label" color="onBrand">
-                {t("verdict.forName", { name: sentenceName(member, t) })}
+                {member.relationship === "self"
+                  ? t("verdict.forYou")
+                  : t("verdict.forName", { name: member.name })}
               </Text>
             </View>
           )}

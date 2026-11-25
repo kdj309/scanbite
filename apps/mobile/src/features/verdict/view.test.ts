@@ -35,10 +35,10 @@ describe("defaultSelection", () => {
 describe("personOptions", () => {
   it("lists All, then each person, with 'none' for anyone not checked", () => {
     expect(personOptions(flagged, family, t)).toEqual([
-      { id: ALL, name: "All", severity: "red" },
-      { id: YOU, name: "You", severity: "none" },
-      { id: AMMA, name: "Amma", severity: "yellow" },
-      { id: PAPA, name: "Papa", severity: "red" },
+      { id: ALL, name: "All", initial: "", severity: "red" },
+      { id: YOU, name: "You", initial: "Y", severity: "none" },
+      { id: AMMA, name: "Amma", initial: "A", severity: "yellow" },
+      { id: PAPA, name: "Papa", initial: "P", severity: "red" },
     ]);
   });
 });

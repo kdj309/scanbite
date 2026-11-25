@@ -233,7 +233,7 @@ function Hero({ view, result, person, topInset, onInfo }: HeroProps) {
               {person ? (
                 <Text variant="label" color="onBrand" maxFontSizeMultiplier={1}>
                   {person.relationship === "self"
-                    ? t("common.you").charAt(0)
+                    ? t("common.youInitial")
                     : person.name.charAt(0).toUpperCase()}
                 </Text>
               ) : (

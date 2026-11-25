@@ -126,7 +126,9 @@ function DecidedHeader({ productName, person, source }: DecidedHeaderProps) {
         <View style={styles.forChip}>
           <View style={styles.forInitial}>
             <Text variant="label" color="onBrand" maxFontSizeMultiplier={1}>
-              {isSelf ? "Y" : person.name.charAt(0).toUpperCase()}
+              {isSelf
+                ? t("common.youInitial")
+                : person.name.charAt(0).toUpperCase()}
             </Text>
           </View>
           <Text variant="label" numberOfLines={1} style={styles.shrink}>
