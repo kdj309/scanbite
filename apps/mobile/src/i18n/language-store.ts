@@ -44,7 +44,9 @@ export function useStoredLanguage() {
  * Runs whenever the account loads; a failure is retried next time.
  */
 export function useSyncAccountLanguage(
-  accountLanguage: AppLanguage | null | undefined
+  accountLanguage: AppLanguage | null | undefined,
+  /** When the account last loaded: a failed save is retried on each load. */
+  loadedAt: number
 ) {
   const saveOnAccount = useSaveOnAccount();
   const stored = useStoredLanguage();
@@ -54,7 +56,7 @@ export function useSyncAccountLanguage(
       return;
     }
     void saveOnAccount(showing);
-  }, [accountLanguage, showing, saveOnAccount]);
+  }, [accountLanguage, showing, saveOnAccount, loadedAt]);
 }
 
 /**

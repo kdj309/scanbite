@@ -71,7 +71,8 @@ export default function RootLayout() {
 function AppStack() {
   usePush();
   // The API answers in the account's language: keep it the app's.
-  useSyncAccountLanguage(useMe().data?.user.language);
+  const me = useMe();
+  useSyncAccountLanguage(me.data?.user.language, me.dataUpdatedAt);
   return (
     <Stack
       screenOptions={{
