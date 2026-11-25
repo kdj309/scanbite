@@ -58,6 +58,10 @@ export function Text({
     <RNText
       accessibilityRole={HEADING_VARIANTS.has(variant) ? "header" : undefined}
       maxFontSizeMultiplier={MAX_FONT_SCALE[variant]}
+      // Android's default ("highQuality") breaks lines with wider metrics
+      // than it measured with, so with the Noto fonts the last word of a
+      // snug label ("सामान्य तौर पर: सावधान") wrapped out of sight.
+      textBreakStrategy="simple"
       {...rest}
       style={[
         { color: COLOR_VALUES[color ?? DEFAULT_COLOR[variant] ?? "ink"] },
