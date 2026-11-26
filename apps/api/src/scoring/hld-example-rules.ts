@@ -16,7 +16,7 @@ export const WHO_DESSERT_LIMITS = [
 const WHO_DESSERT_RULES: RuleInput[] = WHO_DESSERT_LIMITS.flatMap(
   ({ form, name, sugar }) => {
     const limit = (what: string) =>
-      `Over the WHO South-East Asia limit for ${name} (${what} per 100 g)`;
+      `More than ${what} per 100 g: over the WHO limit for ${name}`;
     return [
       {
         id: `who_${form}_sugar`,
@@ -52,7 +52,7 @@ export const HLD_EXAMPLE_RULES: RuleInput[] = [
     operator: ">",
     threshold: 22.5,
     severity: "red",
-    reason: "High total sugars (UK FoP 2016 band) — illustration, not WHO",
+    reason: "More than 22.5 g sugar per 100 g: very high",
     applies_to: "solid",
   },
   {
@@ -62,8 +62,7 @@ export const HLD_EXAMPLE_RULES: RuleInput[] = [
     operator: ">",
     threshold: 5,
     severity: "yellow",
-    reason:
-      'Exceeds FSSAI "low sugars" claim threshold (Claims 2018, 5 g/100 g)',
+    reason: "More than 5 g sugar per 100 g: too much to be called low sugar",
     applies_to: "solid",
   },
   {
@@ -73,8 +72,7 @@ export const HLD_EXAMPLE_RULES: RuleInput[] = [
     operator: ">",
     threshold: 120,
     severity: "yellow",
-    reason:
-      'Exceeds FSSAI "low sodium" claim threshold (Claims 2018, 120 mg/100 g)',
+    reason: "More than 120 mg sodium per 100 g: too much to be called low salt",
     applies_to: "solid",
   },
   {
@@ -84,8 +82,7 @@ export const HLD_EXAMPLE_RULES: RuleInput[] = [
     operator: ">",
     threshold: 11.25,
     severity: "red",
-    reason:
-      "High total sugars for a drink (UK FoP 2016 liquid band) — illustration, not WHO",
+    reason: "More than 11.25 g sugar per 100 ml: very high for a drink",
     applies_to: "liquid",
   },
   {
@@ -96,7 +93,7 @@ export const HLD_EXAMPLE_RULES: RuleInput[] = [
     threshold: 2.5,
     severity: "yellow",
     reason:
-      'Exceeds FSSAI "low sugars" claim threshold for drinks (Claims 2018, 2.5 g/100 ml)',
+      "More than 2.5 g sugar per 100 ml: too much for a drink to be called low sugar",
     applies_to: "liquid",
   },
   {
@@ -107,7 +104,7 @@ export const HLD_EXAMPLE_RULES: RuleInput[] = [
     threshold: 120,
     severity: "yellow",
     reason:
-      'Exceeds FSSAI "low sodium" claim threshold for drinks (Claims 2018, 120 mg/100 ml)',
+      "More than 120 mg sodium per 100 ml: too much for a drink to be called low salt",
     applies_to: "liquid",
   },
   {
@@ -126,7 +123,7 @@ export const HLD_EXAMPLE_RULES: RuleInput[] = [
     operator: ">=",
     threshold: 4,
     severity: "yellow",
-    reason: "High additive count",
+    reason: "4 or more additives",
   },
   {
     id: "nova4",
@@ -135,8 +132,7 @@ export const HLD_EXAMPLE_RULES: RuleInput[] = [
     operator: "==",
     value: 4,
     severity: "yellow",
-    reason:
-      "Ultra-processed — ingredients/additives not typical of home cooking",
+    reason: "Made with ingredients you wouldn't use cooking at home",
   },
   ...WHO_DESSERT_RULES,
 ];
