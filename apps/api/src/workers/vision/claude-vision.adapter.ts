@@ -9,11 +9,17 @@ import type { AnthropicResponse } from "./claude-vision.types";
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const MAX_TOKENS = 1500;
+// Sonnet 5.5 always thinks first; room for that plus the JSON answer, so a
+// long label isn't cut off mid-reply.
+const MAX_TOKENS = 16000;
+// If the model ever declines a request, the API retries it on another model
+// in the same call instead of failing the label.
+const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-// Pinned to the exact model the eval validated (docs/research/vision-eval) —
-// bumping this needs a re-run of the eval, not just a version swap.
-const CLAUDE_MODEL = "claude-sonnet-4-5";
+// Pinned to the exact model the eval validated (docs/research/vision-eval,
+// results/2026-11-26-production-prompt.md) — bumping this needs a re-run of
+// the eval, not just a version swap.
+const CLAUDE_MODEL = "claude-sonnet-5-5";
 
 /**
  * Escalation tier of the vision pipeline (HLD §9 decision, 2026-09-30 eval):
@@ -35,11 +41,16 @@ export class ClaudeVisionAdapter implements VisionPort {
 
     return callVisionApi(this.storage, input.photoKeys, {
       url: ANTHROPIC_URL,
-      headers: { "x-api-key": apiKey, "anthropic-version": ANTHROPIC_VERSION },
+      headers: {
+        "x-api-key": apiKey,
+        "anthropic-version": ANTHROPIC_VERSION,
+        "anthropic-beta": FALLBACK_BETA,
+      },
       providerLabel: `Claude (${CLAUDE_MODEL})`,
       buildBody: (prompt, photos) => ({
         model: CLAUDE_MODEL,
         max_tokens: MAX_TOKENS,
+        fallbacks: "default",
         messages: [
           {
             role: "user",
