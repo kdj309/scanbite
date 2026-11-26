@@ -253,6 +253,7 @@ export const en = {
     cameraBody: "It reads barcodes. Nothing is recorded.",
     allowCamera: "Allow camera",
     openSettings: "Open Settings",
+    zoom: "Zoom",
   },
   label: {
     stepDone: "{{step}}, done",
@@ -363,6 +364,10 @@ export const en = {
     ingredients: "Ingredients ({{count}})",
     cantLoad: "Can’t load this right now.",
     unknownProduct: "We don’t know this product yet.",
+    perWithServing: "Per {{basis}} · 1 serving = {{serving}}",
+    perServingTile: "{{value}} / serving",
+    perServingLabel: "{{value}} per serving",
+    servingColumn: "1 serving",
   },
   nutrients: {
     energy_kcal: "Energy",

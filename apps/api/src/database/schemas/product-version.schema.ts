@@ -1,3 +1,4 @@
+import type { Serving } from "@foodscanner/shared";
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { ALLERGEN_CODES, type DeclaredVeg } from "@foodscanner/shared";
 import { HydratedDocument, SchemaTypes, Types } from "mongoose";
@@ -53,6 +54,10 @@ export class ProductVersion {
 
   @Prop({ type: Object, default: {} })
   nutrition!: Record<string, number | string | null>;
+
+  /** The serving the label states, for values per serving (design 12b). */
+  @Prop({ type: Object, default: null })
+  serving!: Serving | null;
 
   @Prop({ type: Number })
   nova_group?: number;

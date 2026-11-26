@@ -97,6 +97,7 @@ export function result(
     unresolved_ingredients: [],
     ingredients: [],
     nutrition: {},
+    serving: null,
   };
 }
 

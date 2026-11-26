@@ -1,3 +1,4 @@
+import type { Serving } from "@foodscanner/shared";
 import type { TFunction } from "i18next";
 import type { HealthConditionCode, Nutrition } from "@foodscanner/shared";
 import type { VersionIngredient } from "../database/schemas/product-version.schema";
@@ -50,4 +51,5 @@ export type VerdictReasonsInput = {
 export type ReadLabel = {
   ingredients: Pick<VersionIngredient, "raw">[];
   nutrition: Nutrition;
+  serving?: Serving | null;
 };

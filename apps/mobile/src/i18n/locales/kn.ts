@@ -261,6 +261,7 @@ export const kn: Translations = {
     cameraBody: "ಇದು ಬಾರ್‌ಕೋಡ್ ಓದುತ್ತದೆ. ಏನನ್ನೂ ರೆಕಾರ್ಡ್ ಮಾಡುವುದಿಲ್ಲ.",
     allowCamera: "ಕ್ಯಾಮರಾಗೆ ಅನುಮತಿಸಿ",
     openSettings: "ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ",
+    zoom: "ಜೂಮ್",
   },
   label: {
     stepDone: "{{step}}, ಆಯಿತು",
@@ -378,6 +379,10 @@ export const kn: Translations = {
     ingredients: "ಪದಾರ್ಥಗಳು ({{count}})",
     cantLoad: "ಈಗ ಇದನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿಲ್ಲ.",
     unknownProduct: "ಈ ಉತ್ಪನ್ನ ನಮಗೆ ಇನ್ನೂ ಗೊತ್ತಿಲ್ಲ.",
+    perWithServing: "ಪ್ರತಿ {{basis}} · 1 ಸರ್ವಿಂಗ್ = {{serving}}",
+    perServingTile: "{{value}} / ಸರ್ವಿಂಗ್",
+    perServingLabel: "ಪ್ರತಿ ಸರ್ವಿಂಗ್ {{value}}",
+    servingColumn: "1 ಸರ್ವಿಂಗ್",
   },
   nutrients: {
     energy_kcal: "ಶಕ್ತಿ",

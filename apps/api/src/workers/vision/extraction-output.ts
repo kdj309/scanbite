@@ -1,10 +1,11 @@
 import {
   LABEL_NUTRIENTS,
   type NutrientUnit as StoredUnit,
+  type Serving,
 } from "@foodscanner/shared";
 import { z } from "zod";
 import { canonicalCategory } from "../../product-versions/shelves";
-import type { Serving } from "./serving.types";
+import { parseServing } from "../../product-versions/serving";
 
 const nutrientValue = z.union([z.number(), z.string(), z.null()]).optional();
 
@@ -86,38 +87,6 @@ const UNIT_BY_KEY = new Map<string, StoredUnit>(
     [`${nutrient}_per_serving`, unit],
   ])
 );
-
-const SERVING_UNITS: Record<string, Serving["unit"]> = {
-  g: "g",
-  gm: "g",
-  gms: "g",
-  gram: "g",
-  grams: "g",
-  ml: "ml",
-};
-
-/**
- * "40 g", "1 bar (40 g)", "Per serve (40g)", "200 ml" -> its grams or
- * millilitres. Unknown when there's no weight or volume ("1 bar") or both
- * ("30 g (makes 200 ml)": the values could be for either).
- */
-export function parseServing(text: unknown): Serving | undefined {
-  if (typeof text !== "string") {
-    return undefined;
-  }
-  const found: Serving[] = [];
-  for (const match of text
-    .toLowerCase()
-    .matchAll(/(\d+(?:\.\d+)?)\s*([a-z]+)/g)) {
-    const unit = SERVING_UNITS[match[2]];
-    const amount = Number(match[1]);
-    if (unit && amount > 0) {
-      found.push({ amount, unit });
-    }
-  }
-  const units = new Set(found.map((serving) => serving.unit));
-  return units.size === 1 ? found[0] : undefined;
-}
 
 /** Shelves of drinks, whose values per 100 ml the liquid rules read. */
 const DRINK_SHELVES = new Set<string>([

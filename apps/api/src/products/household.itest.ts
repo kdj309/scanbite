@@ -114,6 +114,7 @@ describe("household verdicts (integration)", () => {
             nutrition: { sugar_per_100g: 30 },
             image_url: "https://images.openfoodfacts.org/front.jpg",
             quantity: "100 g",
+            serving: { amount: 25, unit: "g" },
             declared_allergens: { contains: ["gluten"], may_contain: [] },
             declared_veg: "veg",
           }
@@ -938,6 +939,7 @@ describe("household verdicts (integration)", () => {
         ]
       );
       assert.equal(result.product.veg, "veg");
+      assert.deepEqual(result.serving, { amount: 25, unit: "g" });
       const scan = await recorded(user, scan_id);
       assert.deepEqual([scan.found, scan.severity], [true, "red"]);
     });

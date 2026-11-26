@@ -85,6 +85,7 @@ export class ProductVersionIngestionService {
       status: "pending",
       image_url: input.image_url ?? null,
       quantity: input.quantity ?? null,
+      serving: input.serving ?? null,
       declared_allergens: input.declared_allergens ?? null,
       declared_veg: input.declared_veg ?? null,
       submitted_by: input.submitted_by ?? null,

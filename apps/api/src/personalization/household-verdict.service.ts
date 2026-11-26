@@ -87,6 +87,7 @@ function whatWasRead(label: ReadLabel) {
   return {
     ingredients: label.ingredients.map((ingredient) => ingredient.raw),
     nutrition: label.nutrition,
+    serving: label.serving ?? null,
   };
 }
 

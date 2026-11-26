@@ -1,3 +1,4 @@
+import type { Serving } from "@foodscanner/shared";
 import type { DeclaredVeg } from "@foodscanner/shared";
 import type { DeclaredAllergens } from "../allergens/allergen-evidence";
 import type { OffIngredient } from "./off-extraction.types";
@@ -13,6 +14,7 @@ export type OffExtraction = {
   additive_count?: number;
   image_url: string | null;
   quantity: string | null;
+  serving: Serving | null;
   declared_allergens: DeclaredAllergens | null;
   declared_veg: DeclaredVeg | null;
 };
@@ -33,6 +35,7 @@ export type OffProductPayload = {
     additives_n?: number;
     quantity?: string;
     product_quantity_unit?: string;
+    serving_size?: string;
     image_front_url?: string;
     allergens_tags?: string[];
     traces_tags?: string[];

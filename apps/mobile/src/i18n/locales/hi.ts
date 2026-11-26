@@ -253,6 +253,7 @@ export const hi: Translations = {
     cameraBody: "यह बारकोड पढ़ता है। कुछ भी रिकॉर्ड नहीं होता।",
     allowCamera: "कैमरा चालू करें",
     openSettings: "सेटिंग्स खोलें",
+    zoom: "ज़ूम",
   },
   label: {
     stepDone: "{{step}}, हो गया",
@@ -364,6 +365,10 @@ export const hi: Translations = {
     ingredients: "सामग्री ({{count}})",
     cantLoad: "अभी यह लोड नहीं हो पा रहा।",
     unknownProduct: "यह उत्पाद हमें अभी नहीं पता।",
+    perWithServing: "प्रति {{basis}} · 1 सर्विंग = {{serving}}",
+    perServingTile: "{{value}} / सर्विंग",
+    perServingLabel: "प्रति सर्विंग {{value}}",
+    servingColumn: "1 सर्विंग",
   },
   nutrients: {
     energy_kcal: "ऊर्जा",

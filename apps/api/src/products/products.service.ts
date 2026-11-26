@@ -294,6 +294,7 @@ export class ProductsService {
       source: "off",
       image_url: extracted.image_url,
       quantity: extracted.quantity,
+      serving: extracted.serving,
       declared_allergens: extracted.declared_allergens,
       declared_veg: extracted.declared_veg,
     });

@@ -7,6 +7,7 @@ import {
   type Nutrition,
   type ProductFoundResponse,
   type ProductSummary,
+  type Serving,
   type Verdict,
 } from "@foodscanner/shared";
 import { ALL } from "./view";
@@ -67,6 +68,40 @@ export function basis(nutrition: Nutrition): string {
   const perGram = keys.some((key) => key.endsWith("_per_100g"));
   const perMl = keys.some((key) => key.endsWith("_per_100ml"));
   return perMl && !perGram ? "100 ml" : "100 g";
+}
+
+/**
+ * The label's serving, when values per 100 of the same unit can be shown
+ * per serving too (design 12b): grams for per 100 g, ml for per 100 ml.
+ */
+export function servingFor(
+  nutrition: Nutrition,
+  serving: Serving | null | undefined
+): Serving | undefined {
+  const numbers = Object.values(nutrition).some((v) => typeof v === "number");
+  return serving && numbers && basis(nutrition) === `100 ${serving.unit}`
+    ? serving
+    : undefined;
+}
+
+/** "40 g". */
+export function servingText(serving: Serving): string {
+  return `${serving.amount} ${serving.unit}`;
+}
+
+/**
+ * A per-100 value in one serving: 28.25 g per 100 g -> 11.3 g in 40 g. Only
+ * a value on the serving's own basis: per 100 ml can't scale by grams.
+ */
+function inServing(
+  nutrition: Nutrition,
+  key: NutrientKey,
+  serving: Serving | undefined
+): number | undefined {
+  const value = serving && nutrition[`${key}_per_100${serving.unit}`];
+  if (!serving || typeof value !== "number") return undefined;
+  const amount = (value * serving.amount) / 100;
+  return amount >= 100 ? Math.round(amount) : Math.round(amount * 10) / 10;
 }
 
 /** The label's value for a nutrient, or undefined when it didn't give one. */
@@ -145,16 +180,21 @@ export function decidedFor(
 export function nutritionRows(
   nutrition: Nutrition,
   flagged: FlaggedNutrients,
-  t: TFunction
+  t: TFunction,
+  serving?: Serving
 ): NutritionRow[] {
   const rows: NutritionRow[] = [];
   for (const key of NUTRIENT_KEYS) {
     const value = readValue(nutrition, key);
     if (value === undefined) continue;
     const { sub } = NUTRIENT_LABELS[key];
+    const perServing = inServing(nutrition, key, serving);
     rows.push({
       name: t(`nutrients.${key}`),
       value: format(value, LABEL_NUTRIENTS[key]),
+      ...(perServing !== undefined && {
+        perServing: format(perServing, LABEL_NUTRIENTS[key]),
+      }),
       sub: sub === true,
       tone: flagged.get(key),
     });
@@ -166,16 +206,23 @@ export function nutritionRows(
 export function tiles(
   nutrition: Nutrition,
   flagged: FlaggedNutrients,
-  t: TFunction
+  t: TFunction,
+  serving?: Serving
 ): Tile[] {
-  return TILES.map(({ key, unitShown }) => ({
-    name: t(`nutrients.${key}`),
-    value: tileValue(
-      readValue(nutrition, key),
-      unitShown ? LABEL_NUTRIENTS[key] : ""
-    ),
-    tone: flagged.get(key),
-  }));
+  return TILES.map(({ key, unitShown }) => {
+    const unit = unitShown ? LABEL_NUTRIENTS[key] : "";
+    const perServing = inServing(nutrition, key, serving);
+    return {
+      name: t(`nutrients.${key}`),
+      value: tileValue(readValue(nutrition, key), unit),
+      ...(perServing !== undefined && {
+        perServing: t("decided.perServingTile", {
+          value: tileValue(perServing, unit),
+        }),
+      }),
+      tone: flagged.get(key),
+    };
+  });
 }
 
 /** "3 g", or the number alone with no unit, or a dash when it's missing. */

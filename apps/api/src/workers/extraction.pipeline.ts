@@ -83,6 +83,7 @@ export class ExtractionPipeline {
         additive_count: extracted.additive_count,
         extraction_confidence: extracted.extraction_confidence,
         source: "user_submission",
+        serving: extracted.serving,
         submitted_by: submission.user_id,
       });
       await this.finishSubmission(submission, {
@@ -114,6 +115,14 @@ export class ExtractionPipeline {
           { $set: { confirmed_at: new Date() } }
         );
       }
+      if (extracted.serving) {
+        // The live version (often an OFF import) may not know its serving;
+        // the photos can tell. Never overwrites one it has.
+        await this.versions.updateOne(
+          { _id: live._id, serving: null },
+          { $set: { serving: extracted.serving } }
+        );
+      }
       await this.scoring.ensureScoringRecord(live);
       await this.finishSubmission(submission, {
         status: "ready",
@@ -134,6 +143,7 @@ export class ExtractionPipeline {
       additive_count: extracted.additive_count,
       extraction_confidence: extracted.extraction_confidence,
       source: "user_submission",
+      serving: extracted.serving,
       submitted_by: submission.user_id,
     });
     submission.product_version_id = pending._id as Types.ObjectId;

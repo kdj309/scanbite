@@ -1,6 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { HydratedDocument, SchemaTypes, Types } from "mongoose";
-import type { Serving } from "../../workers/vision/serving.types";
+import type { Serving } from "@foodscanner/shared";
 import {
   VersionIngredient,
   VersionIngredientSchema,

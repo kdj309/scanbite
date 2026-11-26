@@ -126,6 +126,14 @@ export const memberVerdictSchema = z.object({
 });
 export type MemberVerdict = z.infer<typeof memberVerdictSchema>;
 
+// The serving a label states ("1 bar (40 g)"), in grams or millilitres:
+// How we decided shows values per serving next to per 100 (design 12b).
+export const servingSchema = z.object({
+  amount: z.number().positive(),
+  unit: z.enum(["g", "ml"]),
+});
+export type Serving = z.infer<typeof servingSchema>;
+
 export const productFoundResponseSchema = z.object({
   found: z.literal(true),
   product: productSummarySchema,
@@ -148,6 +156,8 @@ export const productFoundResponseSchema = z.object({
   // (keys like "sugar_per_100g"; text when the label's value wasn't a number).
   ingredients: z.array(z.string()),
   nutrition: nutritionSchema,
+  // The label's serving, when it states one in g or ml.
+  serving: servingSchema.nullable(),
 });
 export type ProductFoundResponse = z.infer<typeof productFoundResponseSchema>;
 

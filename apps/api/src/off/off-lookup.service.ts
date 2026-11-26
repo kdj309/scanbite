@@ -18,6 +18,7 @@ const OFF_FIELDS = [
   "additives_n",
   "quantity",
   "product_quantity_unit",
+  "serving_size",
   "image_front_url",
   "allergens_tags",
   "traces_tags",

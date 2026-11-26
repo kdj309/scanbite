@@ -6,6 +6,7 @@ import {
   decidedParams,
   flaggedNutrients,
   nutritionRows,
+  servingFor,
   sourceLine,
   tiles,
 } from "./decided";
@@ -100,6 +101,55 @@ describe("how we decided", () => {
   it("says which basis the label used", () => {
     expect(basis(CHIPS)).toBe("100 g");
     expect(basis({ sugar_per_100ml: 11.9 })).toBe("100 ml");
+  });
+
+  describe("per serving (design 12b)", () => {
+    // The Whole Truth dates & nuts bar, stored per 100 g; 1 bar = 40 g.
+    const BAR = {
+      sugar_per_100g: 28.25,
+      sodium_per_100g: 13.5,
+      total_fat_per_100g: 27,
+      energy_kcal_per_100g: 502.5,
+    };
+    const serving = servingFor(BAR, { amount: 40, unit: "g" });
+
+    it("shows each key number in one serving too", () => {
+      expect(
+        tiles(BAR, new Map(), t, serving).map((tile) => tile.perServing)
+      ).toEqual([
+        "11.3 g / serving",
+        "5.4 mg / serving",
+        "10.8 g / serving",
+        "201 / serving",
+      ]);
+    });
+
+    it("adds a serving column to the nutrition table", () => {
+      expect(
+        nutritionRows(BAR, new Map(), t, serving).map((row) => row.perServing)
+      ).toEqual(["201 kcal", "11.3 g", "10.8 g", "5.4 mg"]);
+    });
+
+    it("scales only values on the serving's own basis", () => {
+      const mixed = { sugar_per_100g: 10, sodium_per_100ml: 40 };
+      const rows = nutritionRows(
+        mixed,
+        new Map(),
+        t,
+        servingFor(mixed, { amount: 30, unit: "g" })
+      );
+      expect(rows.map((row) => row.perServing)).toEqual(["3 g", undefined]);
+    });
+
+    it("shows no serving when the label gave no numbers", () => {
+      expect(servingFor({}, { amount: 40, unit: "g" })).toBeUndefined();
+    });
+
+    it("shows nothing per serving when the units don't match", () => {
+      // A serving in ml can't turn values per 100 g into a serving's worth.
+      expect(servingFor(BAR, { amount: 200, unit: "ml" })).toBeUndefined();
+      expect(servingFor(BAR, null)).toBeUndefined();
+    });
   });
 
   it("shows a dash for a key number the label didn't give", () => {
