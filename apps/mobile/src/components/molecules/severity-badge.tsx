@@ -55,9 +55,6 @@ export function SeverityBadge({
       <Icon name={VERDICT_MARKS[severity]} size={17} color={content} />
       <Text variant="button" style={[styles.words, { color: content }]}>
         {words}
-        {/* Android sizes a snug label to its estimated width, and Hindi and
-            Kannada lay out a hair wider, so the last word wrapped. A trailing
-            space counts in the estimate but hangs off the line: a little room. */}{" "}
       </Text>
     </View>
   );

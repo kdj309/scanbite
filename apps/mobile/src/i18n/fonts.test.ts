@@ -1,4 +1,5 @@
-import { scriptFont, scriptLineHeight } from "./fonts";
+import { createElement } from "react";
+import { scriptFont, scriptLineHeight, withScriptRoom } from "./fonts";
 
 describe("script fonts", () => {
   it("draws Hindi and Kannada in Noto Sans at the same weight", () => {
@@ -19,5 +20,30 @@ describe("script fonts", () => {
   it("gives the taller scripts more line height", () => {
     expect(scriptLineHeight(24, "hi")).toBe(30);
     expect(scriptLineHeight(24, "en")).toBe(24);
+  });
+});
+
+describe("withScriptRoom", () => {
+  it("gives Hindi and Kannada plain text a trailing space", () => {
+    expect(withScriptRoom("बेहतर विकल्प देखें", "hi")).toBe(
+      "बेहतर विकल्प देखें "
+    );
+    expect(withScriptRoom(["ಹೆಚ್ಚು", " · ", 2], "kn")).toEqual([
+      "ಹೆಚ್ಚು",
+      " · ",
+      2,
+      " ",
+    ]);
+  });
+
+  it("leaves English and nested text alone", () => {
+    expect(withScriptRoom("See better options", "en")).toBe(
+      "See better options"
+    );
+    const nested = [
+      "Agree to the ",
+      createElement("b", { key: "b" }, "policy"),
+    ];
+    expect(withScriptRoom(nested, "hi")).toBe(nested);
   });
 });

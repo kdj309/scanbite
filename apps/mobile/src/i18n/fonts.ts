@@ -1,4 +1,5 @@
 import type { AppLanguage } from "@foodscanner/shared";
+import type { ReactNode } from "react";
 import { fonts } from "@/theme";
 
 type Weight = keyof typeof fonts;
@@ -39,4 +40,32 @@ export function scriptLineHeight(lineHeight: number, language: string): number {
   return language === "hi" || language === "kn"
     ? Math.round(lineHeight * 1.25)
     : lineHeight;
+}
+
+/**
+ * Android sizes a snug label to its estimated width, and Hindi and Kannada
+ * lines lay out a hair wider than that, so the last word wrapped out of
+ * sight ("बेहतर विकल्प देखें" showed "बेहतर विकल्प"). A trailing space counts
+ * in the estimate but hangs off the line: just enough room. Plain text only;
+ * nested Text is left as it is.
+ */
+export function withScriptRoom(
+  children: ReactNode,
+  language: string
+): ReactNode {
+  if (language !== "hi" && language !== "kn") {
+    return children;
+  }
+  if (typeof children === "string") {
+    return `${children} `;
+  }
+  if (
+    Array.isArray(children) &&
+    children.every(
+      (child) => typeof child === "string" || typeof child === "number"
+    )
+  ) {
+    return [...children, " "];
+  }
+  return children;
 }

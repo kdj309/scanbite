@@ -1,10 +1,11 @@
+import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Text as RNText,
   StyleSheet,
   type TextProps as RNTextProps,
 } from "react-native";
-import { scriptFont, scriptLineHeight } from "@/i18n/fonts";
+import { scriptFont, scriptLineHeight, withScriptRoom } from "@/i18n/fonts";
 import { colors, severityColors, textStyles, type TextVariant } from "@/theme";
 
 export type TextColor = "ink" | "secondary" | "brand" | "onBrand" | "danger";
@@ -42,14 +43,19 @@ export type TextProps = RNTextProps & {
   language?: string;
 };
 
+/** Set inside a Text: a nested one ("Privacy policy" in a sentence) is mid-line. */
+const InsideText = createContext(false);
+
 export function Text({
   variant = "body",
   color,
   language,
   style,
+  children,
   ...rest
 }: TextProps) {
   const { i18n } = useTranslation();
+  const nested = useContext(InsideText);
   const script = language ?? i18n.language;
   // A caller's own font or line height still needs the script's version:
   // Hindi and Kannada are drawn in Noto Sans, with taller lines.
@@ -58,10 +64,6 @@ export function Text({
     <RNText
       accessibilityRole={HEADING_VARIANTS.has(variant) ? "header" : undefined}
       maxFontSizeMultiplier={MAX_FONT_SCALE[variant]}
-      // Android's default ("highQuality") breaks lines with wider metrics
-      // than it measured with, so with the Noto fonts the last word of a
-      // snug label ("सामान्य तौर पर: सावधान") wrapped out of sight.
-      textBreakStrategy="simple"
       {...rest}
       style={[
         { color: COLOR_VALUES[color ?? DEFAULT_COLOR[variant] ?? "ink"] },
@@ -73,6 +75,11 @@ export function Text({
             : undefined,
         },
       ]}
-    />
+    >
+      <InsideText.Provider value>
+        {/* Only the outer Text ends the line: a nested one gets no room. */}
+        {nested ? children : withScriptRoom(children, script)}
+      </InsideText.Provider>
+    </RNText>
   );
 }
