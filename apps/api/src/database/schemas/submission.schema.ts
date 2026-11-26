@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { HydratedDocument, SchemaTypes, Types } from "mongoose";
+import type { Serving } from "../../workers/vision/serving.types";
 import {
   VersionIngredient,
   VersionIngredientSchema,
@@ -32,6 +33,10 @@ export class LabelFacts {
 
   @Prop({ type: Number })
   additive_count?: number;
+
+  /** The serving the label states, kept to show values per serving later; the rules use per 100. */
+  @Prop({ type: Object })
+  serving?: Serving;
 }
 
 const LabelFactsSchema = SchemaFactory.createForClass(LabelFacts);

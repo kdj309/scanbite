@@ -20,5 +20,33 @@ export function parseExtractionResponse(text: string): ExtractionOutput {
       `Dropped nutrition keys the rules don't read: ${unlisted.join(", ")}`
     );
   }
-  return extractionOutputSchema.parse(json);
+  const output = extractionOutputSchema.parse(json);
+  const lost = droppedPerServing(
+    (json as { nutrition?: unknown } | null)?.nutrition,
+    output.nutrition
+  );
+  if (lost.length > 0) {
+    logger.warn(`Per-serving values not converted: ${lost.join(", ")}`);
+  }
+  return output;
+}
+
+/** Per-serving keys with no per-100 value for that nutrient in the result. */
+function droppedPerServing(
+  incoming: unknown,
+  kept: Record<string, unknown>
+): string[] {
+  if (typeof incoming !== "object" || incoming === null) {
+    return [];
+  }
+  return Object.keys(incoming).filter((key) => {
+    if (!key.endsWith("_per_serving")) {
+      return false;
+    }
+    const nutrient = key.replace(/_per_serving$/, "");
+    return (
+      typeof kept[`${nutrient}_per_100g`] !== "number" &&
+      typeof kept[`${nutrient}_per_100ml`] !== "number"
+    );
+  });
 }

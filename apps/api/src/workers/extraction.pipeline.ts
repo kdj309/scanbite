@@ -175,6 +175,7 @@ export class ExtractionPipeline {
       nutrition: extracted.nutrition,
       nova_group: extracted.nova_group,
       additive_count: extracted.additive_count,
+      serving: extracted.serving,
     };
     submission.label_facts = label_facts;
     // Before it's marked ready: a failure here retries the whole job,
