@@ -10,10 +10,16 @@ import { useTranslation } from "react-i18next";
 /**
  * A product whose label was read but whose ingredients weren't (design
  * 2c): no verdict at all, since an empty list would pass every check.
- * Scanning the label again replaces it whole once the ingredients read
- * (a label check starts a new check instead).
+ * Scanning the label again replaces it whole once the ingredients read; a
+ * label check taken again replaces the earlier check the same way, so
+ * Recent scans shows the pack once.
  */
-export function UnreadLabel({ barcode, result, scannedFor }: UnreadLabelProps) {
+export function UnreadLabel({
+  barcode,
+  labelCheckId,
+  result,
+  scannedFor,
+}: UnreadLabelProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { product } = result;
@@ -79,7 +85,12 @@ export function UnreadLabel({ barcode, result, scannedFor }: UnreadLabelProps) {
             router.replace({
               pathname: "/scan",
               params: {
-                ...(barcode === null ? { noBarcode: "1" } : { label: barcode }),
+                ...(barcode === null
+                  ? {
+                      noBarcode: "1",
+                      ...(labelCheckId && { replaces: labelCheckId }),
+                    }
+                  : { label: barcode }),
                 ...forParam,
               },
             })

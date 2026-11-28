@@ -19,6 +19,7 @@ import { useEffect } from "react";
 import { usePush } from "@/features/push/use-push";
 import "@/i18n/i18n";
 import { useMe } from "@/features/consent/api";
+import { OutboxProvider } from "@/features/outbox/outbox-provider";
 import { LanguageGate } from "@/i18n/language-gate";
 import { useSyncAccountLanguage } from "@/i18n/language-store";
 import { queryClient } from "@/query/query-client";
@@ -74,12 +75,15 @@ function AppStack() {
   const me = useMe();
   useSyncAccountLanguage(me.data?.user.language, me.dataUpdatedAt);
   return (
-    <Stack
-      screenOptions={{
-        // Every screen draws its own top bar (design canvas).
-        headerShown: false,
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    />
+    // Label photos on their way outlive any one screen (design P-A, P-B).
+    <OutboxProvider>
+      <Stack
+        screenOptions={{
+          // Every screen draws its own top bar (design canvas).
+          headerShown: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      />
+    </OutboxProvider>
   );
 }

@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { type Href, router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -15,6 +15,8 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { CAMERA_ZOOM, ZoomChip } from "@/features/scanner/zoom-chip";
+import type { ZoomStep } from "@/features/scanner/scanner.types";
 import { Bitey, Button, IconButton, Text, TextField } from "@/components";
 import { useHousehold } from "@/features/household/api";
 import {
@@ -24,6 +26,10 @@ import {
 } from "@/features/scanner/barcode";
 import { createScan, refreshRecentScans } from "@/features/scans/api";
 import { LabelFlow } from "@/features/label/label-flow";
+import { inProgress } from "@/features/outbox/outbox";
+import { useOutbox } from "@/features/outbox/outbox-provider";
+import { ReadyBanner, ScannerPill } from "@/features/outbox/scanner-pill";
+import type { OutboxEntry } from "@/features/outbox/outbox.types";
 import { productQueryKey } from "@/features/verdict/api";
 import { useLoop } from "@/hooks/use-loop";
 import {
@@ -46,9 +52,18 @@ import type {
 } from "@/features/scanner/scanner.types";
 import { useTranslation } from "react-i18next";
 
-/** A label being sent and read: a new product's, or with no barcode, a
- *  label check's (design 2d). */
-type LabelJob = { key: string; barcode: string | null };
+/** The label in front: being taken, or one on its way opened from the
+ *  pill (design P-A). A new product's, or with no barcode, a label
+ *  check's (design 2d). */
+type LabelJob = {
+  key: string;
+  barcode: string | null;
+  memberId?: string;
+  /** Already on its way (in the outbox). */
+  entryId?: string;
+  /** A label check taken again: the one it replaces. */
+  replaces?: string;
+};
 
 /** Point at a barcode; it scans by itself (design S10, step 1). */
 export default function Scan() {
@@ -56,6 +71,7 @@ export default function Scan() {
     for: memberId,
     label,
     noBarcode,
+    replaces,
   } = useLocalSearchParams<ScanParams>();
   const [permission, requestPermission] = useCameraPermissions();
 
@@ -67,6 +83,7 @@ export default function Scan() {
       memberId={memberId}
       label={label}
       noBarcode={noBarcode !== undefined}
+      replaces={replaces}
       permission={permission}
       onAllow={requestPermission}
     />
@@ -77,6 +94,7 @@ function Scanner({
   memberId,
   label,
   noBarcode,
+  replaces,
   permission,
   onAllow,
 }: ScannerProps) {
@@ -84,21 +102,25 @@ function Scanner({
   const queryClient = useQueryClient();
   const household = useHousehold();
   const [torch, setTorch] = useState(false);
+  // Always 1× on opening: a normal pack shouldn't start zoomed in.
+  const [zoom, setZoom] = useState<ZoomStep>(1);
   // On Android, a camera starting up switches off any other one already
   // running: a label camera opened before this one is up would go dark
   // or stop recording ("stopped before any data could be produced").
   const [cameraUp, setCameraUp] = useState(false);
   const [typing, setTyping] = useState(false);
-  // Labels being read (new products and label checks), and the one in front.
+  // The label in front, if any; the rest carry on in the outbox.
   const checks = useRef(0);
-  const [labels, setLabels] = useState<LabelJob[]>(() =>
+  const [front, setFront] = useState<LabelJob | undefined>(() =>
     noBarcode
-      ? [{ key: "check-0", barcode: null }]
+      ? { key: "check-0", barcode: null, replaces }
       : label
-        ? [{ key: label, barcode: label }]
-        : []
+        ? { key: label, barcode: label }
+        : undefined
   );
-  const [front, setFront] = useState<string | undefined>(labels[0]?.key);
+  const outbox = useOutbox();
+  // "Product ready" shows for labels read while this scanner is open.
+  const [openedAt] = useState(Date.now);
   // A label camera switches this one off too when it closes; turn it back
   // on when scanning again. A moment later: closing the label camera
   // (e.g. "Not now") finishes on the native side after this runs, and
@@ -129,47 +151,74 @@ function Scanner({
       if (!result.found) {
         // New to us: straight on to its label, if the camera's allowed.
         if (permission.granted) {
-          setLabels((all) =>
-            all.some((job) => job.key === barcode)
-              ? all
-              : [...all, { key: barcode, barcode }]
+          // Already on its way: that one, not a second set of photos.
+          const waiting = outbox.entries.find(
+            (entry) => entry.barcode === barcode && inProgress(entry)
           );
-          setFront(barcode);
+          if (waiting?.stage === "not_sent") {
+            outbox.retry(waiting.id);
+          }
+          setFront(
+            waiting
+              ? {
+                  key: waiting.id,
+                  barcode,
+                  memberId: waiting.memberId,
+                  entryId: waiting.id,
+                  replaces: waiting.replaces,
+                }
+              : { key: barcode, barcode }
+          );
           lookup.reset();
         }
         return;
       }
       // The verdict screen shows this straight away (fresh for a minute).
       queryClient.setQueryData(productQueryKey(barcode), result);
-      openVerdict(barcode, labels.length > 0);
+      openVerdict(barcode, memberId);
     },
   });
 
-  function openVerdict(barcode: string, labelsWaiting: boolean) {
-    open(
-      {
-        pathname: "/product/[barcode]",
-        params: memberId ? { barcode, for: memberId } : { barcode },
-      },
-      labelsWaiting
-    );
+  // Labels on their way live in the outbox, not here: the scanner can go.
+  function openVerdict(barcode: string, forId: string | undefined) {
+    router.replace({
+      pathname: "/product/[barcode]",
+      params: forId ? { barcode, for: forId } : { barcode },
+    });
   }
 
-  function open(route: Href, labelsWaiting: boolean) {
-    // Labels still being read live on this screen: keep it under the
-    // verdict, or they'd stop checking and never show their banner.
-    if (labelsWaiting) {
-      router.push(route);
+  /** A label that's been read: its verdict, now in Recent scans too. */
+  function openReady(entry: OutboxEntry) {
+    outbox.remove(entry.id);
+    if (entry.barcode === null) {
+      router.replace({
+        pathname: "/label-check/[id]",
+        params: entry.memberId
+          ? { id: entry.submissionId ?? "", for: entry.memberId }
+          : { id: entry.submissionId ?? "" },
+      });
     } else {
-      router.replace(route);
+      openVerdict(entry.barcode, entry.memberId);
     }
   }
 
   function checkLabel() {
     checks.current += 1;
-    const key = `check-${checks.current}`;
-    setLabels((all) => [...all, { key, barcode: null }]);
-    setFront(key);
+    setFront({ key: `check-${checks.current}`, barcode: null });
+  }
+
+  /** From the pill: a label on its way, in front again. */
+  function openEntry(id: string) {
+    const entry = outbox.entries.find((e) => e.id === id);
+    if (entry) {
+      setFront({
+        key: id,
+        barcode: entry.barcode,
+        memberId: entry.memberId,
+        entryId: id,
+        replaces: entry.replaces,
+      });
+    }
   }
 
   function look(barcode: string) {
@@ -178,12 +227,13 @@ function Scanner({
     lookup.mutate(barcode);
   }
   function scanAnother() {
+    // Each product starts at 1×: a normal pack shouldn't open zoomed in.
+    setZoom(1);
     taken.current = false;
     lookup.reset();
   }
 
-  function closeLabel(key: string) {
-    setLabels((all) => all.filter((job) => job.key !== key));
+  function closeLabel() {
     setFront(undefined);
     scanAnother();
   }
@@ -227,6 +277,7 @@ function Scanner({
         style={StyleSheet.absoluteFill}
         facing="back"
         enableTorch={torch}
+        zoom={CAMERA_ZOOM[zoom]}
         onCameraReady={() => setCameraUp(true)}
         // A camera that can't start never gets ready: don't leave a label
         // waiting on it forever.
@@ -270,7 +321,20 @@ function Scanner({
             onPress={() => setTorch((on) => !on)}
           />
         </View>
-        <Viewfinder scanning={scanning} />
+        <View style={styles.middle}>
+          <Viewfinder scanning={scanning} />
+          {/* Hidden, not removed, while looking up: the frame stays put. */}
+          <View
+            style={!scanning && styles.hidden}
+            pointerEvents={scanning ? "auto" : "none"}
+            accessibilityElementsHidden={!scanning}
+            importantForAccessibility={
+              scanning ? "auto" : "no-hide-descendants"
+            }
+          >
+            <ZoomChip step={zoom} onChange={setZoom} />
+          </View>
+        </View>
         {scanning && (
           <View style={styles.hint}>
             <Text variant="h2" color="onBrand" style={styles.centered}>
@@ -307,41 +371,24 @@ function Scanner({
         </View>
       </SafeAreaView>
       {sheets}
-      {cameraUp &&
-        labels.map(({ key, barcode }) => (
-          <LabelFlow
-            key={key}
-            barcode={barcode}
-            memberId={memberId}
-            inFront={front === key}
-            onBack={() => {
-              setFront(undefined);
-              scanAnother();
-            }}
-            onFront={() => setFront(key)}
-            onDone={() => closeLabel(key)}
-            onReady={(submissionId) => {
-              closeLabel(key);
-              if (barcode === null) {
-                // Read: the server has added it to Recent scans.
-                refreshRecentScans(queryClient);
-                open(
-                  {
-                    pathname: "/label-check/[id]",
-                    params: memberId
-                      ? { id: submissionId, for: memberId }
-                      : { id: submissionId },
-                  },
-                  labels.some((job) => job.key !== key)
-                );
-              } else {
-                // Scanned again, now found: that scan is what puts it in
-                // Recent scans (they list found scans only).
-                look(barcode);
-              }
-            }}
-          />
-        ))}
+      {front === undefined && (
+        // Labels on their way, and any just read (design P-A).
+        <SafeAreaView style={styles.statusHost} pointerEvents="box-none">
+          <ReadyBanner since={openedAt} onOpen={openReady} />
+          <ScannerPill onOpen={openEntry} />
+        </SafeAreaView>
+      )}
+      {cameraUp && front && (
+        <LabelFlow
+          key={front.key}
+          barcode={front.barcode}
+          memberId={front.memberId ?? memberId}
+          entryId={front.entryId}
+          replaces={front.replaces}
+          onClose={closeLabel}
+          onReady={openReady}
+        />
+      )}
     </View>
   );
 }
@@ -589,6 +636,18 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: colors.mango,
   },
+  middle: { gap: spacing.sm },
+  // Under the top bar, over the camera.
+  statusHost: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    gap: spacing.xs,
+    paddingTop: 64,
+    paddingHorizontal: spacing.md,
+  },
+  hidden: { opacity: 0 },
   hint: { gap: spacing.xxs, paddingHorizontal: screenGutter },
   centered: { textAlign: "center" },
   bottom: {

@@ -8,6 +8,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { CAMERA_ZOOM, ZoomChip } from "@/features/scanner/zoom-chip";
+import type { ZoomStep } from "@/features/scanner/scanner.types";
 import Svg, { Circle } from "react-native-svg";
 import { Bitey, Icon, Text } from "@/components";
 import { colors, minTouchTarget, radii, spacing } from "@/theme";
@@ -34,7 +36,7 @@ const SIDES = [
 
 /** A label video: every side shown once, short enough to upload. */
 const MIN_SECONDS = SIDES.length * SIDE_SECONDS;
-const MAX_SECONDS = 15;
+const MAX_SECONDS = 18;
 /** One photo per side. */
 const MAX_PHOTOS = SIDES.length;
 
@@ -55,6 +57,8 @@ export function LabelCapture({
   const [preparing, setPreparing] = useState(false);
   const [recording, setRecording] = useState(false);
   const [error, setError] = useState<string>();
+  // Small packs: zoom in from a distance the camera can focus at. Always 1× first.
+  const [zoom, setZoom] = useState<ZoomStep>(1);
 
   async function finish(make: () => Promise<string[]>) {
     setPreparing(true);
@@ -79,6 +83,7 @@ export function LabelCapture({
         mode={mode === "video" ? "video" : "picture"}
         // The label is what matters; no microphone needed.
         mute
+        zoom={CAMERA_ZOOM[zoom]}
         onCameraReady={() => setReady(true)}
         onMountError={() => setError(t("label.cameraFailed"))}
       />
@@ -130,6 +135,13 @@ export function LabelCapture({
           </View>
         )}
         <View style={styles.frame} pointerEvents="none" />
+        {/* Also while recording: front at 1×, then 2× for the small nutrition
+            table, in one video. Hidden only while the label is prepared. */}
+        {!preparing && (
+          <View style={styles.zoom}>
+            <ZoomChip step={zoom} onChange={setZoom} />
+          </View>
+        )}
         <View style={styles.hud}>
           {error && (
             <Text
@@ -455,6 +467,8 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.6)",
     borderStyle: "dashed",
   },
+  // Just under the frame, above the capture controls.
+  zoom: { marginTop: -spacing.sm, marginBottom: spacing.sm },
   hud: { gap: spacing.sm, paddingBottom: spacing.lg },
   text: { gap: 2 },
   preparing: {

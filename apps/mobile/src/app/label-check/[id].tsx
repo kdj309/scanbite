@@ -36,7 +36,12 @@ export default function LabelCheck() {
   }
   if (!check.data.product.has_ingredients) {
     return (
-      <UnreadLabel barcode={null} result={check.data} scannedFor={scannedFor} />
+      <UnreadLabel
+        barcode={null}
+        labelCheckId={id}
+        result={check.data}
+        scannedFor={scannedFor}
+      />
     );
   }
   return (

@@ -19,6 +19,7 @@ import type {
   AccountDeletedProps,
   ConsentCardProps,
 } from "./privacy.types";
+import { useOutbox } from "@/features/outbox/outbox-provider";
 import { useTranslation } from "react-i18next";
 
 /** The policy's "Contact and grievances" section. */
@@ -32,6 +33,7 @@ export function PrivacyScreen() {
   const { t } = useTranslation();
   const me = useMe();
   const remove = useDeleteAccount();
+  const outbox = useOutbox();
   const startAgain = useStartAgain();
 
   if (remove.isSuccess) {
@@ -44,7 +46,8 @@ export function PrivacyScreen() {
       {
         text: t("privacy.deleteAccount"),
         style: "destructive",
-        onPress: () => remove.mutate(),
+        // Labels on their way belonged to that account: none carry over.
+        onPress: () => remove.mutate(undefined, { onSuccess: outbox.clear }),
       },
     ]);
   }

@@ -1,5 +1,6 @@
 import type { CameraView } from "expo-camera";
 import type { ReactNode, RefObject } from "react";
+import type { OutboxEntry } from "@/features/outbox/outbox.types";
 import type { LabelState } from "./label-progress";
 
 export interface LabelCaptureProps {
@@ -34,31 +35,14 @@ export interface LabelFlowProps {
   barcode: string | null;
   /** Who it's scanned for; omitted = everyone. */
   memberId?: string;
-  inFront: boolean;
-  /** Keep checking, but let the person scan the next product. */
-  onBack: () => void;
-  /** Back in front, e.g. to try the label again. */
-  onFront: () => void;
-  /** Nothing more to do here. */
-  onDone: () => void;
+  /** A label already on its way (opened from the scanner's pill). */
+  entryId?: string;
+  /** A label check taken again: the one it replaces once read. */
+  replaces?: string;
+  /** Back to scanning; a label on its way carries on in the outbox. */
+  onClose: () => void;
   /** Read and ready: open its verdict. */
-  onReady: (submissionId: string) => void;
-}
-
-export interface WaitingProps {
-  submissionId: string;
-  labelCheck: boolean;
-  inFront: boolean;
-  onBack: () => void;
-  onDone: () => void;
-  onReady: (submissionId: string) => void;
-  onRetry: () => void;
-}
-
-export interface BannerProps {
-  text: string;
-  action: string;
-  onPress: () => void;
+  onReady: (entry: OutboxEntry) => void;
 }
 
 export interface LabelProgressProps {

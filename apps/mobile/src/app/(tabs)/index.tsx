@@ -14,6 +14,7 @@ import { ScanCard } from "@/features/home/scan-card";
 import { useStoredLanguage } from "@/i18n/language-store";
 import { scanCardCopy } from "@/features/home/scan-copy";
 import { ScanFor } from "@/features/home/scan-for";
+import { InProgress } from "@/features/outbox/in-progress";
 import { SearchBar } from "@/features/home/search-bar";
 import { useHousehold } from "@/features/household/api";
 import { openEdit } from "@/features/household/edit-link";
@@ -101,6 +102,7 @@ export default function Home() {
       </View>
       <ScrollView contentContainerStyle={styles.content}>
         <SearchBar />
+        <InProgress />
         <RecentScans
           members={members}
           checked={checked}

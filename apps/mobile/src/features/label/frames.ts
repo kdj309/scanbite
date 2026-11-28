@@ -6,7 +6,7 @@ import { Platform } from "react-native";
 const FRAME_COUNT = 5;
 
 /** How long the video prompts hold each side; the front comes first. */
-export const SIDE_SECONDS = 2;
+export const SIDE_SECONDS = 3;
 
 /** Labels stay readable at this width; smaller files upload faster. */
 const MAX_WIDTH = 1280;

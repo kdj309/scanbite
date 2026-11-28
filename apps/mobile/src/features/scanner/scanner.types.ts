@@ -10,6 +10,8 @@ export interface ScannerProps {
   memberId: string | undefined;
   label: string | undefined;
   noBarcode: boolean;
+  /** With noBarcode: the label check this one is taken again for. */
+  replaces: string | undefined;
   permission: PermissionResponse;
   onAllow: () => Promise<PermissionResponse>;
 }
@@ -49,4 +51,14 @@ export type ScanParams = {
   label?: string;
   /** Check a pack with no barcode by its label (design 2d). */
   noBarcode?: string;
+  /** With noBarcode: the label check this one is taken again for. */
+  replaces?: string;
 };
+
+/** The two zoom steps on the scanner and the label camera. */
+export type ZoomStep = 1 | 2;
+
+export interface ZoomChipProps {
+  step: ZoomStep;
+  onChange: (step: ZoomStep) => void;
+}
