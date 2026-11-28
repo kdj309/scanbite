@@ -74,6 +74,13 @@ export class Submission {
   @Prop({ type: SchemaTypes.ObjectId, ref: "HouseholdMember", default: null })
   for_member_id!: Types.ObjectId | null;
 
+  /**
+   * Label checks only: one taken again ("Scan the label again", design 2c)
+   * replaces this earlier check of the same pack once it's read.
+   */
+  @Prop({ type: SchemaTypes.ObjectId, default: null })
+  replaces_label_check_id!: Types.ObjectId | null;
+
   /** Label checks only, once read. */
   @Prop({ type: LabelFactsSchema, default: null })
   label_facts!: LabelFacts | null;

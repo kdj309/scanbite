@@ -102,4 +102,116 @@ describe("recent scans (integration)", () => {
     );
     assert.equal(second.next_cursor, null);
   });
+
+  it("a label check taken again replaces the earlier one once read", async () => {
+    const me = user();
+    const owner = new Types.ObjectId(me.userId);
+    const deletedPhotos: string[] = [];
+    const recorder = new ScansService(
+      scans as never,
+      versions as never,
+      null as never,
+      { forLabelCheck: () => Promise.resolve(null) } as never,
+      null as never,
+      null as never,
+      new LabelChecksService(
+        submissions as never,
+        scans as never,
+        null as never,
+        {
+          deleteLabelPhoto: (key: string) => {
+            deletedPhotos.push(key);
+            return Promise.resolve();
+          },
+        } as never,
+        new ProductSummaryService(new ConfigService({}) as never)
+      )
+    );
+    const facts = {
+      name: "Wafer",
+      brand: "Nestle",
+      category: "Biscuits",
+      ingredients: [],
+      nutrition: {},
+    };
+    const check = (hash: string, replaces: Types.ObjectId | null) =>
+      submissions.create({
+        barcode: null,
+        photo_hash: hash,
+        photo_keys: [`labels/no-barcode/${hash}.jpg`],
+        user_id: owner,
+        status: "ready",
+        product_version_id: null,
+        for_member_id: null,
+        replaces_label_check_id: replaces,
+        label_facts: facts,
+      });
+
+    const first = await check("first", null);
+    await recorder.recordLabelCheck(first as never);
+    const again = await check("again", first._id);
+    await recorder.recordLabelCheck(again as never);
+
+    const rows = await scans.find({ user_id: owner }).lean();
+    assert.deepEqual(
+      rows.map((row) => String(row.label_check_id)),
+      [String(again._id)]
+    );
+    assert.equal(await submissions.exists({ _id: first._id }), null);
+    assert.deepEqual(deletedPhotos, ["labels/no-barcode/first.jpg"]);
+  });
+
+  it("never removes someone else's label check", async () => {
+    const me = user();
+    const other = user();
+    const recorder = new ScansService(
+      scans as never,
+      versions as never,
+      null as never,
+      { forLabelCheck: () => Promise.resolve(null) } as never,
+      null as never,
+      null as never,
+      new LabelChecksService(
+        submissions as never,
+        scans as never,
+        null as never,
+        { deleteLabelPhoto: () => Promise.resolve() } as never,
+        new ProductSummaryService(new ConfigService({}) as never)
+      )
+    );
+    const theirs = await submissions.create({
+      barcode: null,
+      photo_hash: "theirs",
+      photo_keys: [],
+      user_id: new Types.ObjectId(other.userId),
+      status: "ready",
+      product_version_id: null,
+      label_facts: {
+        name: "X",
+        brand: "B",
+        category: "Biscuits",
+        ingredients: [],
+        nutrition: {},
+      },
+    });
+    const mine = await submissions.create({
+      barcode: null,
+      photo_hash: "mine",
+      photo_keys: [],
+      user_id: new Types.ObjectId(me.userId),
+      status: "ready",
+      product_version_id: null,
+      replaces_label_check_id: theirs._id,
+      label_facts: {
+        name: "X",
+        brand: "B",
+        category: "Biscuits",
+        ingredients: [],
+        nutrition: {},
+      },
+    });
+    await recorder.recordLabelCheck(mine as never);
+
+    assert.notEqual(await submissions.exists({ _id: theirs._id }), null);
+  });
 });

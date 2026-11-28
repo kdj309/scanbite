@@ -75,7 +75,8 @@ export class SubmissionsController {
       null,
       user.userId,
       files,
-      forMember ? (forMember.id as string) : null
+      forMember ? (forMember.id as string) : null,
+      query.replaces ?? null
     );
   }
 

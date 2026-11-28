@@ -88,6 +88,13 @@ export class ScansService {
     check: SubmissionDocument & { label_facts: LabelFacts }
   ): Promise<void> {
     const userId = String(check.user_id);
+    // Taken again: the earlier check of this pack goes first (photos, what
+    // was read, its row), so Recent scans shows it once, and a retry of
+    // this job can't record the new row twice. Only the owner's.
+    const replaced = check.replaces_label_check_id;
+    if (replaced && !replaced.equals(check._id as Types.ObjectId)) {
+      await this.labelChecks.delete(replaced, userId);
+    }
     const verdict = await this.householdVerdicts.forLabelCheck(
       check.id as string,
       check.label_facts,

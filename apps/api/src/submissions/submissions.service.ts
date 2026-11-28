@@ -33,11 +33,36 @@ export class SubmissionsService {
 
   /** barcode null = a label check (a pack with no barcode), checked for
    *  forMemberId (null = everyone). */
+  /**
+   * The same photos sent again (a resend after a lost reply) may say which
+   * check they replace when the first send didn't; kept if it's still
+   * being read, so the earlier check still goes once this one is.
+   */
+  private async rememberReplaced(
+    existing: SubmissionDocument,
+    replaces: string | null
+  ): Promise<void> {
+    if (
+      existing.barcode !== null ||
+      existing.status !== "processing" ||
+      existing.replaces_label_check_id ||
+      !replaces ||
+      !Types.ObjectId.isValid(replaces) ||
+      existing._id.equals(replaces)
+    ) {
+      return;
+    }
+    existing.replaces_label_check_id = new Types.ObjectId(replaces);
+    await existing.save();
+  }
+
   async create(
     barcode: string | null,
     userId: string,
     files: UploadedPhoto[] | undefined,
-    forMemberId: string | null = null
+    forMemberId: string | null = null,
+    /** A label check taken again: the one it replaces once read. */
+    replaces: string | null = null
   ): Promise<CreateSubmissionResponse> {
     if (!files?.length) {
       throw new BadRequestException("at least one photo is required");
@@ -59,6 +84,7 @@ export class SubmissionsService {
       : { barcode: null, user_id: owner, photo_hash: setHash };
     const existing = await this.submissions.findOne(same).exec();
     if (existing) {
+      await this.rememberReplaced(existing, replaces);
       return { submission_id: existing.id as string };
     }
 
@@ -82,6 +108,10 @@ export class SubmissionsService {
         status: "processing",
         product_version_id: null,
         for_member_id: forMemberId ? new Types.ObjectId(forMemberId) : null,
+        replaces_label_check_id:
+          barcode === null && replaces && Types.ObjectId.isValid(replaces)
+            ? new Types.ObjectId(replaces)
+            : null,
       });
     } catch (error) {
       if (isDuplicateKeyError(error)) {
