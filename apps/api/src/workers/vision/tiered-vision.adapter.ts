@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { ClaudeVisionAdapter } from "./claude-vision.adapter";
 import type { ExtractionOutput } from "./extraction-output";
 import { GeminiVisionAdapter } from "./gemini-vision.adapter";
@@ -23,9 +23,10 @@ export const ESCALATION_CONFIDENCE_THRESHOLD = 0.5;
 export class TieredVisionAdapter implements VisionPort {
   private readonly logger = new Logger(TieredVisionAdapter.name);
 
+  // Any reader will do (tests pass fakes); these are the ones wired in.
   constructor(
-    private readonly gemini: GeminiVisionAdapter,
-    private readonly claude: ClaudeVisionAdapter
+    @Inject(GeminiVisionAdapter) private readonly gemini: VisionPort,
+    @Inject(ClaudeVisionAdapter) private readonly claude: VisionPort
   ) {}
 
   async extract(input: ExtractionRequest): Promise<ExtractionOutput> {
