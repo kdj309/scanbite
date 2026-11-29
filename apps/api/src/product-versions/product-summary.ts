@@ -4,7 +4,10 @@ import type { ProductSummary } from "@foodscanner/shared";
 import type { Env } from "../config/env";
 import { buyLinks, type AffiliateTags } from "./buy-links";
 import type { Types } from "mongoose";
-import type { ProductVersionDocument } from "../database/schemas/product-version.schema";
+import type {
+  ProductVersionDocument,
+  ProductVersionSource,
+} from "../database/schemas/product-version.schema";
 import type { LabelFacts } from "../database/schemas/submission.schema";
 import { shelfOf } from "./shelves";
 
@@ -29,7 +32,7 @@ export function productSummary(
   version: VersionFields,
   tags: AffiliateTags = {}
 ): ProductSummary {
-  const aiPhotos = version.source === "user_submission";
+  const aiPhotos = isPhotoRead(version.source);
   return {
     name: version.name,
     brand: version.brand,
@@ -77,12 +80,18 @@ export function labelCheckSummary(
   };
 }
 
+/** Read by our label reader from photos (a user's, or OFF's). */
+export function isPhotoRead(source: ProductVersionSource): boolean {
+  return source === "user_submission" || source === "off_photo";
+}
+
 /**
  * Whether a submission that matched this live version confirms it: only
  * an AI-read version not yet confirmed, and only by someone other than
  * who sent the original photos (re-scanning your own product proves
  * nothing). Versions from before `submitted_by` existed can't tell who
  * that was, so they stay unconfirmed rather than risk self-confirmation.
+ * OFF's photos were sent by no one here, so anyone's match confirms them.
  */
 export function confirmsVersion(
   version: Pick<
@@ -91,6 +100,9 @@ export function confirmsVersion(
   >,
   submitterId: Types.ObjectId
 ): boolean {
+  if (version.source === "off_photo") {
+    return !version.confirmed_at;
+  }
   return (
     version.source === "user_submission" &&
     !version.confirmed_at &&
