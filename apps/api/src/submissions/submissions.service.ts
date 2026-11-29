@@ -31,8 +31,6 @@ export class SubmissionsService {
     private readonly queues: JobQueuesService
   ) {}
 
-  /** barcode null = a label check (a pack with no barcode), checked for
-   *  forMemberId (null = everyone). */
   /**
    * The same photos sent again (a resend after a lost reply) may say which
    * check they replace when the first send didn't; kept if it's still
@@ -56,6 +54,8 @@ export class SubmissionsService {
     await existing.save();
   }
 
+  /** barcode null = a label check (a pack with no barcode), checked for
+   *  forMemberId (null = everyone). */
   async create(
     barcode: string | null,
     userId: string,
