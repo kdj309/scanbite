@@ -57,8 +57,24 @@ export class GeminiVisionAdapter implements VisionPort {
           },
         ],
       }),
-      extractText: (json) =>
-        (json as OpenRouterResponse).choices?.[0]?.message?.content ?? "",
+      extractText: (json) => replyText(json as OpenRouterResponse),
     });
   }
+}
+
+/**
+ * The reply, or why it stopped short. Gemini halts mid-reply when copying a
+ * label word for word trips its recitation filter ("RECITATION", seen on
+ * ingredient lists in the 2026-11-29 import); the half reply would only
+ * fail as bad JSON, hiding the reason. Either way Claude reads it instead.
+ */
+function replyText(response: OpenRouterResponse): string {
+  const choice = response.choices?.[0];
+  const finish = choice?.finish_reason;
+  if (finish && finish !== "stop") {
+    throw new Error(
+      `Gemini stopped early: ${choice.native_finish_reason ?? finish}`
+    );
+  }
+  return choice?.message?.content ?? "";
 }

@@ -105,6 +105,33 @@ describe("GeminiVisionAdapter", () => {
     );
   });
 
+  it("says why when Gemini stops partway through its reply", async () => {
+    global.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: { content: '```json\n{\n  "ingredients": [\n' },
+              finish_reason: "error",
+              native_finish_reason: "RECITATION",
+            },
+          ],
+        })
+      )) as unknown as typeof fetch;
+
+    const adapter = new GeminiVisionAdapter(
+      fakeConfig({
+        OPENROUTER_API_KEY: "test-key",
+        GEMINI_OPENROUTER_MODEL: "m",
+      }),
+      fakeStorage()
+    );
+    await assert.rejects(
+      () => adapter.extract({ barcode: "1", photoKeys: ["labels/1/a.jpg"] }),
+      /stopped early: RECITATION/
+    );
+  });
+
   it("throws when the model's reply isn't valid extraction JSON", async () => {
     global.fetch = (async () =>
       new Response(
