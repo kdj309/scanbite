@@ -34,7 +34,14 @@ export class ProductVersionIngestionService {
     private readonly scoring: ScoringService
   ) {}
 
-  async resolveIngredients(raws: string[]): Promise<ResolvedIngredientRow[]> {
+  /**
+   * Blank entries are dropped: a label read can return "" in its list (seen
+   * in the 2026-12-01 import), and a version won't save with an empty one.
+   */
+  async resolveIngredients(
+    ingredients: string[]
+  ): Promise<ResolvedIngredientRow[]> {
+    const raws = ingredients.filter((raw) => raw.trim() !== "");
     const resolved = await Promise.all(
       raws.map((raw) => this.alias.resolveRaw(raw))
     );
