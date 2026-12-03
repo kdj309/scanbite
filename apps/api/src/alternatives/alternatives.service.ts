@@ -16,8 +16,8 @@ import {
 import { PersonalizationService } from "../personalization/personalization.service";
 import { productContext } from "../personalization/product-context";
 import { ProductSummaryService } from "../product-versions/product-summary";
-import { categoriesOn, shelfOf, type Shelf } from "../product-versions/shelves";
-import { dessertCategories, isDessertForm } from "../scoring/dessert-groups";
+import { swapCategories } from "../product-versions/shelves";
+import { isDessertForm } from "../scoring/dessert-groups";
 import { productFormFilter } from "../scoring/facts";
 import { ScoringService } from "../scoring/scoring.service";
 import {
@@ -88,15 +88,17 @@ export class AlternativesService {
     };
     // Swaps come from the same shelf: categories are filed too unevenly to
     // compare within one (product-versions/shelves.ts).
-    const shelf = shelfOf(original.category);
-    if (lookingFor.length === 0 || shelf === null) {
+    // A split shelf's kinds never mix (ice cream / dairy desserts, tea /
+    // health drinks).
+    const swapWith = swapCategories(original.category);
+    if (lookingFor.length === 0 || swapWith === null) {
       return response;
     }
 
     const candidates = await this.versions
       .find({
         status: "live",
-        category: { $in: candidateCategories(originalContext.facts, shelf) },
+        category: { $in: swapWith },
         barcode: { $ne: barcode },
         // Can't show or link to a product we can't name.
         name: { $not: /^unknown$/i },
@@ -136,15 +138,6 @@ export class AlternativesService {
     );
     return response;
   }
-}
-
-/** The shelf, or for a dessert only its own WHO group (limits differ). */
-function candidateCategories(
-  facts: Record<string, unknown>,
-  shelf: Shelf
-): string[] {
-  const form = facts.product_form;
-  return isDessertForm(form) ? dessertCategories(form) : categoriesOn(shelf);
 }
 
 /**

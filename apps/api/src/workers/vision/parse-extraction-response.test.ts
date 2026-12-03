@@ -30,6 +30,8 @@ describe("parseExtractionResponse", () => {
     assert.equal(read("ice cream"), "Ice cream");
     assert.equal(read("Desserts & ice cream"), "unknown");
     assert.equal(read("Salty snacks"), "Salty snacks");
+    assert.equal(read("health drinks"), "Health drinks");
+    assert.equal(read("Tea, coffee & health drinks"), "unknown");
   });
 
   it("strips a markdown code fence before parsing", () => {
@@ -181,6 +183,18 @@ describe("per-serving-only labels", () => {
       JSON.stringify({
         ...JSON.parse(VALID_JSON),
         category: "Sugary & soft drinks",
+        nutrition: { sugar_per_serving: "20 g" },
+        serving_size: "200 ml",
+      })
+    );
+    assert.deepEqual(result.nutrition, { sugar_per_100ml: 10 });
+  });
+
+  it("treats a health drink as a drink, though its kind isn't a shelf name", () => {
+    const result = parseExtractionResponse(
+      JSON.stringify({
+        ...JSON.parse(VALID_JSON),
+        category: "Health drinks",
         nutrition: { sugar_per_serving: "20 g" },
         serving_size: "200 ml",
       })

@@ -4,8 +4,9 @@
  * Open Food Facts, where volunteers file products unevenly (malt drinks
  * sit under three different ones), so each category is placed on a shelf
  * here. Products read from label photos are filed under a shelf name, or
- * a catalogue category where it matters (dessert kind: "Ice cream").
- * Agreed with Kartik 2026-11-08; oils split from sauces 2026-11-17.
+ * on a split shelf under its kind (SHELF_KINDS: "Ice cream", "Health
+ * drinks"). Agreed with Kartik 2026-11-08; oils split from sauces
+ * 2026-11-17; tea and health drinks kept apart 2026-12-03.
  * Categories not listed have no shelf.
  */
 export const SHELVES = {
@@ -30,6 +31,8 @@ export const SHELVES = {
     "Unsweetened beverages",
   ],
   "Tea, coffee & health drinks": [
+    "Tea & coffee",
+    "Health drinks",
     "Teas and herbal teas and coffees",
     "Barley malt flours",
   ],
@@ -107,4 +110,47 @@ export function canonicalCategory(category: string): string | null {
 /** Every stored category that sits on this shelf, the shelf name included. */
 export function categoriesOn(shelf: Shelf): string[] {
   return [shelf, ...SHELVES[shelf]];
+}
+
+/**
+ * Shelves that hold kinds never swapped for each other, each kind with the
+ * stored categories in it. Desserts: their WHO limits differ (agreed
+ * 2026-11-16). Malt drinks and tea: Boost was offered teas as better
+ * options (agreed 2026-12-03). A label read is asked for the kind, not the
+ * shelf name.
+ */
+export const SHELF_KINDS: Partial<Record<Shelf, Record<string, string[]>>> = {
+  "Desserts & ice cream": {
+    "Ice cream": ["Ice cream"],
+    "Dairy desserts": ["Dairy desserts"],
+  },
+  "Tea, coffee & health drinks": {
+    "Tea & coffee": ["Tea & coffee", "Teas and herbal teas and coffees"],
+    "Health drinks": ["Health drinks", "Barley malt flours"],
+  },
+};
+
+/** True for a split shelf's own name, which no product should be filed under. */
+export function isSplitShelf(category: string): boolean {
+  return SHELF_NAMES.some(
+    (shelf) =>
+      shelf.toLowerCase() === category.trim().toLowerCase() &&
+      shelf in SHELF_KINDS
+  );
+}
+
+/**
+ * The stored categories a product can be swapped with: its kind on a split
+ * shelf, else its whole shelf; null when it's on no shelf.
+ */
+export function swapCategories(category: string): string[] | null {
+  const shelf = shelfOf(category);
+  if (shelf === null) {
+    return null;
+  }
+  const wanted = category.trim().toLowerCase();
+  const kind = Object.values(SHELF_KINDS[shelf] ?? {}).find((categories) =>
+    categories.some((c) => c.toLowerCase() === wanted)
+  );
+  return kind ?? categoriesOn(shelf);
 }
