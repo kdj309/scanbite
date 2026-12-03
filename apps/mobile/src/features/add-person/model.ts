@@ -11,33 +11,27 @@ import type {
   UpdateHouseholdMemberRequest,
 } from "@foodscanner/shared";
 import type { WhoOption } from "./add-person.types";
+import type { TFunction } from "i18next";
 
 /**
  * "Who do you shop for?" tiles. One tile is one person; anyone else (a
  * second parent, a second child) is added later from the Family screen.
  */
 export const WHO_OPTIONS: readonly WhoOption[] = [
-  { relationship: "self", title: "Me", subtitle: "Just me", initials: "Me" },
-  {
-    relationship: "spouse",
-    title: "Partner",
-    subtitle: "Husband or wife",
-    icon: "heart",
-  },
-  {
-    relationship: "parent",
-    title: "Parent",
-    subtitle: "Mom, Dad, in-law",
-    initials: "P",
-  },
-  { relationship: "child", title: "Child", subtitle: "Any age", initials: "K" },
-  {
-    relationship: "other",
-    title: "Someone else",
-    subtitle: "Grandparent, helper",
-    initials: "+",
-  },
+  { relationship: "self", initials: "Me" },
+  { relationship: "spouse", icon: "heart" },
+  { relationship: "parent", initials: "P" },
+  { relationship: "child", initials: "K" },
+  { relationship: "other", initials: "+" },
 ];
+
+/** A tile's words, in the app's language: "Parent", "Mom, Dad, in-law". */
+export function whoOptionText(option: WhoOption, t: TFunction) {
+  return {
+    title: t(`setup.options.${option.relationship}.title`),
+    subtitle: t(`setup.options.${option.relationship}.subtitle`),
+  };
+}
 
 /** The person being set up, until their last step saves them. */
 export type DraftPerson = {
@@ -90,16 +84,16 @@ export function hasPermission(person: DraftPerson): boolean {
 }
 
 /** The tick's words: "I'm Aarav's parent or guardian". */
-export function permissionText(person: DraftPerson): string {
+export function permissionText(person: DraftPerson, t: TFunction): string {
   const name = person.name.trim();
   if (consentBasis(person) === "guardian") {
     return name
-      ? `I'm ${name}'s parent or guardian`
-      : "I'm their parent or guardian";
+      ? t("setup.permission.guardianNamed", { name })
+      : t("setup.permission.guardian");
   }
   return name
-    ? `${name} has agreed to me adding their health info`
-    : "They've agreed to me adding their health info";
+    ? t("setup.permission.agreedNamed", { name })
+    : t("setup.permission.agreed");
 }
 
 /** Relationships that are one person: never offered twice. */
@@ -142,22 +136,20 @@ export function addedPeople(
 }
 
 /** What Bitey says and the title, per step, for this person. */
-export function stepCopy(person: DraftPerson) {
+export function stepCopy(person: DraftPerson, t: TFunction) {
   const self = person.relationship === "self";
-  const name = person.name.trim() || "them";
+  const name = person.name.trim() || t("common.them");
   return {
-    aboutTitle: self ? "Tell me about you" : "Tell me about them",
-    aboutSay: self
-      ? "What should I call you? Your name is optional. Roughly how old are you?"
-      : "What do you call them, and roughly how old are they?",
+    aboutTitle: self ? t("setup.about.titleSelf") : t("setup.about.titleOther"),
+    aboutSay: self ? t("setup.about.saySelf") : t("setup.about.sayOther"),
     conditionsTitle: self
-      ? "Do you have any of these?"
-      : `Does ${name} have any of these?`,
-    conditionsSay: "Pick all that apply. Most families have more than one.",
-    allergiesTitle: "Any allergies?",
+      ? t("setup.conditions.titleSelf")
+      : t("setup.conditions.titleOther", { name }),
+    conditionsSay: t("setup.conditions.say"),
+    allergiesTitle: t("setup.allergies.title"),
     allergiesSay: self
-      ? "Any food allergies? Skip if none."
-      : `Any food allergies for ${name}? Skip if none.`,
+      ? t("setup.allergies.saySelf")
+      : t("setup.allergies.sayOther", { name }),
   };
 }
 

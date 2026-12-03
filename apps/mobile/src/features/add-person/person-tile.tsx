@@ -14,6 +14,7 @@ import {
   severityColors,
   spacing,
 } from "@/theme";
+import { useTranslation } from "react-i18next";
 
 /** How far the corner button (› or ✎) sits from the tile's edge. */
 const CORNER_INSET = 2;
@@ -46,6 +47,7 @@ export function PersonTile({
   onPress,
   edit,
 }: PersonTileProps) {
+  const { t } = useTranslation();
   const content = (
     <>
       {leading}
@@ -61,7 +63,10 @@ export function PersonTile({
     return (
       <View style={[styles.tile, style]}>
         {/* One element for screen readers: "Partner, Priya, added". */}
-        <View accessible accessibilityLabel={`${title}, ${subtitle}, added`}>
+        <View
+          accessible
+          accessibilityLabel={`${title}, ${subtitle}, ${t("setup.added")}`}
+        >
           {content}
         </View>
         <View

@@ -1,5 +1,12 @@
 import { router, Stack } from "expo-router";
-import { Alert, Linking, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Alert,
+  Linking,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Card, Icon, IconButton, LinkRow, Text } from "@/components";
 import { useMe, useWithdrawHealthConsent } from "@/features/consent/api";
@@ -7,7 +14,13 @@ import { askHealthConsent } from "@/features/consent/ask";
 import { PRIVACY_POLICY_URL } from "@/features/consent/consent-screen";
 import { colors, screenGutter, severityColors, spacing } from "@/theme";
 import { useDeleteAccount, useStartAgain } from "./api";
-import type { AccountDeletedProps, ConsentCardProps } from "./privacy.types";
+import type {
+  AccountCardProps,
+  AccountDeletedProps,
+  ConsentCardProps,
+} from "./privacy.types";
+import { useOutbox } from "@/features/outbox/outbox-provider";
+import { useTranslation } from "react-i18next";
 
 /** The policy's "Contact and grievances" section. */
 const CONTACT_URL = `${PRIVACY_POLICY_URL}#contact`;
@@ -17,8 +30,10 @@ const CONTACT_URL = `${PRIVACY_POLICY_URL}#contact`;
  * consent (withdraw), the policy and contact, and deleting the account.
  */
 export function PrivacyScreen() {
+  const { t } = useTranslation();
   const me = useMe();
   const remove = useDeleteAccount();
+  const outbox = useOutbox();
   const startAgain = useStartAgain();
 
   if (remove.isSuccess) {
@@ -26,18 +41,15 @@ export function PrivacyScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert(
-      "Delete your account?",
-      "Your family and their health info, your scans and label photos, and your sign-in on every device. This can't be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete account",
-          style: "destructive",
-          onPress: () => remove.mutate(),
-        },
-      ]
-    );
+    Alert.alert(t("privacy.deleteTitle"), t("privacy.deleteBody"), [
+      { text: t("privacy.cancel"), style: "cancel" },
+      {
+        text: t("privacy.deleteAccount"),
+        style: "destructive",
+        // Labels on their way belonged to that account: none carry over.
+        onPress: () => remove.mutate(undefined, { onSuccess: outbox.clear }),
+      },
+    ]);
   }
 
   return (
@@ -45,16 +57,24 @@ export function PrivacyScreen() {
       <View style={styles.bar}>
         <IconButton
           icon="chevronLeft"
-          label="Back"
+          label={t("common.back")}
           onPress={() => router.back()}
         />
         <Text variant="h2" accessibilityRole="header">
-          Privacy & data
+          {t("privacy.title")}
         </Text>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        {me.data && (
+          <>
+            <Text variant="label" color="secondary" style={styles.section}>
+              {t("privacy.account")}
+            </Text>
+            <AccountCard user={me.data.user} />
+          </>
+        )}
         <Text variant="label" color="secondary" style={styles.section}>
-          Health info
+          {t("privacy.health")}
         </Text>
         {me.data ? (
           // Any agreement on record, even to an older notice: health info
@@ -63,32 +83,32 @@ export function PrivacyScreen() {
         ) : (
           <Card>
             <Text variant="caption">
-              {me.isError ? "Can't load this right now." : "Loading…"}
+              {me.isError ? t("privacy.cantLoad") : t("privacy.loading")}
             </Text>
           </Card>
         )}
         <Text variant="label" color="secondary" style={styles.section}>
-          Policy and help
+          {t("privacy.policyHelp")}
         </Text>
         <LinkRow
           icon="lock"
-          label="Privacy policy"
+          label={t("consent.policy")}
           onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
         />
         <LinkRow
           icon="question"
-          label="Contact us"
+          label={t("privacy.contact")}
           onPress={() => void Linking.openURL(CONTACT_URL)}
         />
       </ScrollView>
       <View style={styles.footer}>
         {remove.isError && (
           <Text variant="caption" accessibilityRole="alert">
-            Couldn't delete your account. {remove.error.message}
+            {t("privacy.deleteFailed", { message: remove.error.message })}
           </Text>
         )}
         <Button
-          title="Delete account"
+          title={t("privacy.deleteAccount")}
           variant="danger"
           onPress={confirmDelete}
           loading={remove.isPending}
@@ -98,23 +118,68 @@ export function PrivacyScreen() {
   );
 }
 
+/**
+ * Backed up with Google (and as whom), or not, with a way to do it
+ * (design 13b). No sign-out: in a scan-first app it would only start an
+ * empty account; Delete account is the way out.
+ */
+function AccountCard({ user }: AccountCardProps) {
+  const { t } = useTranslation();
+  if (user.auth_provider !== "anonymous") {
+    return (
+      <Card style={styles.card}>
+        <View style={styles.status}>
+          <View style={[styles.dot, styles.dotOn]}>
+            <Icon name="check" size={14} color={colors.onBrand} />
+          </View>
+          <Text variant="h2">{t("privacy.backedUp")}</Text>
+        </View>
+        {user.email && (
+          <Text variant="caption" style={styles.indent}>
+            {t("auth.signedInAs", { email: user.email })}
+          </Text>
+        )}
+      </Card>
+    );
+  }
+  return (
+    <Card style={styles.card}>
+      <View style={styles.status}>
+        <View style={[styles.dot, styles.dotWarn]}>
+          <Icon name="exclaim" size={14} color={colors.ink} />
+        </View>
+        <Text variant="h2">{t("privacy.notBackedUp")}</Text>
+      </View>
+      <Text variant="caption" style={styles.indent}>
+        {t("privacy.reinstallLoses")}
+      </Text>
+      {/* Android only until iPhone sign-in is set up. */}
+      {Platform.OS === "android" && (
+        <Button
+          title={t("privacy.backUpGoogle")}
+          variant="link"
+          onPress={() => router.push("/sign-in")}
+          style={styles.indent}
+        />
+      )}
+    </Card>
+  );
+}
+
 /** Agreed (with the date) and Withdraw, or not agreed and Review. */
 function ConsentCard({ consent }: ConsentCardProps) {
+  const { t, i18n } = useTranslation();
   const withdraw = useWithdrawHealthConsent();
 
   function confirmWithdraw() {
-    Alert.alert(
-      "Withdraw consent?",
-      "We'll delete everyone's conditions and allergies. Names stay; results become general.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Withdraw",
-          style: "destructive",
-          onPress: () => withdraw.mutate(),
-        },
-      ]
-    );
+    Alert.alert(t("privacy.withdrawTitle"), t("privacy.withdrawBody"), [
+      { text: t("privacy.cancel"), style: "cancel" },
+      {
+        text: t("privacy.withdraw"),
+        style: "destructive",
+        onPress: () => withdraw.mutate(),
+      },
+    ]);
   }
 
   if (!consent) {
@@ -124,13 +189,13 @@ function ConsentCard({ consent }: ConsentCardProps) {
           <View style={[styles.dot, styles.dotOff]}>
             <Icon name="close" size={14} color={colors.onBrand} />
           </View>
-          <Text variant="h2">Not agreed</Text>
+          <Text variant="h2">{t("privacy.notAgreed")}</Text>
         </View>
         <Text variant="caption" style={styles.indent}>
-          Results are general
+          {t("privacy.general")}
         </Text>
         <Button
-          title="Review and agree"
+          title={t("privacy.review")}
           variant="link"
           onPress={askHealthConsent}
           style={styles.indent}
@@ -144,18 +209,18 @@ function ConsentCard({ consent }: ConsentCardProps) {
         <View style={[styles.dot, styles.dotOn]}>
           <Icon name="check" size={14} color={colors.onBrand} />
         </View>
-        <Text variant="h2">You agreed</Text>
+        <Text variant="h2">{t("privacy.agreed")}</Text>
       </View>
       <Text variant="caption" style={styles.indent}>
-        {agreedOn(consent.agreed_at)}
+        {agreedOn(consent.agreed_at, i18n.language)}
       </Text>
       {withdraw.isError && (
         <Text variant="caption" accessibilityRole="alert" style={styles.indent}>
-          Couldn't withdraw. {withdraw.error.message}
+          {t("privacy.withdrawFailed", { message: withdraw.error.message })}
         </Text>
       )}
       <Button
-        title="Withdraw consent"
+        title={t("privacy.withdrawConsent")}
         variant="link"
         onPress={confirmWithdraw}
         loading={withdraw.isPending}
@@ -166,8 +231,8 @@ function ConsentCard({ consent }: ConsentCardProps) {
 }
 
 /** "19 Nov 2026". */
-function agreedOn(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-IN", {
+function agreedOn(iso: string, language: string): string {
+  return new Date(iso).toLocaleDateString(`${language}-IN`, {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -175,6 +240,7 @@ function agreedOn(iso: string): string {
 }
 
 function AccountDeleted({ onStartAgain }: AccountDeletedProps) {
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={[styles.screen, styles.done]}>
       {/* No way back: the screens behind belong to the deleted account. */}
@@ -183,11 +249,11 @@ function AccountDeleted({ onStartAgain }: AccountDeletedProps) {
         <Icon name="check" size={30} color={colors.onBrand} />
       </View>
       <Text variant="h1" accessibilityRole="header">
-        Account deleted
+        {t("privacy.deleted")}
       </Text>
-      <Text variant="caption">Everything you saved is gone.</Text>
+      <Text variant="caption">{t("privacy.allGone")}</Text>
       <Button
-        title="Start again"
+        title={t("privacy.startAgain")}
         onPress={onStartAgain}
         style={styles.startAgain}
       />
@@ -227,6 +293,7 @@ const styles = StyleSheet.create({
   },
   dotOn: { backgroundColor: severityColors.green.solid },
   dotOff: { backgroundColor: colors.inkSecondary },
+  dotWarn: { backgroundColor: severityColors.yellow.solid },
   dotBig: {
     width: 64,
     height: 64,

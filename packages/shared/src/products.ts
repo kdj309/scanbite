@@ -30,6 +30,8 @@ export type FlagReason = z.infer<typeof flagReasonSchema>;
 export const uncheckedReasonSchema = z.object({
   kind: z.literal("unchecked"),
   ...reasonFields,
+  // What couldn't be checked, in the user's language: "Sugar", "Peanuts".
+  topic: z.string(),
 });
 export type UncheckedReason = z.infer<typeof uncheckedReasonSchema>;
 
@@ -124,6 +126,14 @@ export const memberVerdictSchema = z.object({
 });
 export type MemberVerdict = z.infer<typeof memberVerdictSchema>;
 
+// The serving a label states ("1 bar (40 g)"), in grams or millilitres:
+// How we decided shows values per serving next to per 100 (design 12b).
+export const servingSchema = z.object({
+  amount: z.number().positive(),
+  unit: z.enum(["g", "ml"]),
+});
+export type Serving = z.infer<typeof servingSchema>;
+
 export const productFoundResponseSchema = z.object({
   found: z.literal(true),
   product: productSummarySchema,
@@ -146,6 +156,8 @@ export const productFoundResponseSchema = z.object({
   // (keys like "sugar_per_100g"; text when the label's value wasn't a number).
   ingredients: z.array(z.string()),
   nutrition: nutritionSchema,
+  // The label's serving, when it states one in g or ml.
+  serving: servingSchema.nullable(),
 });
 export type ProductFoundResponse = z.infer<typeof productFoundResponseSchema>;
 
@@ -220,3 +232,25 @@ export const catalogResponseSchema = z.object({
   next_cursor: objectIdSchema.nullable(),
 });
 export type CatalogResponse = z.infer<typeof catalogResponseSchema>;
+
+// Search from Home (design 1e): products only, no verdicts; opening one
+// asks for its verdict like a scan does.
+export const productSearchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(60),
+});
+export type ProductSearchQuery = z.infer<typeof productSearchQuerySchema>;
+
+export const productSearchItemSchema = z.object({
+  barcode: barcodeSchema,
+  name: z.string(),
+  brand: z.string(),
+  // Open Food Facts front photo (CC BY-SA); null otherwise.
+  image_url: z.string().nullable(),
+  quantity: z.string().nullable(),
+});
+export type ProductSearchItem = z.infer<typeof productSearchItemSchema>;
+
+export const productSearchResponseSchema = z.object({
+  items: z.array(productSearchItemSchema), // best match first
+});
+export type ProductSearchResponse = z.infer<typeof productSearchResponseSchema>;

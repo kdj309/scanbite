@@ -1,5 +1,6 @@
 import type { Scan } from "@foodscanner/shared";
 import { router } from "expo-router";
+import { useTranslation } from "react-i18next";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import { Icon, Text } from "@/components";
 import { colors, radii, severityColors, spacing } from "@/theme";
@@ -10,7 +11,7 @@ import {
   scanSummary,
   timeAgo,
 } from "./recent";
-import { memberInitials } from "@/features/household/member-avatar";
+import { memberInitial } from "@/features/household/members";
 import { VerdictRing } from "./verdict-ring";
 import type { MoreRingProps, RecentScanRowProps } from "./scans.types";
 
@@ -21,11 +22,12 @@ export function RecentScanRow({
   onPress = () => openScan(scan),
   onRemove,
 }: RecentScanRowProps) {
+  const { t, i18n } = useTranslation();
   const checked = checkedVerdicts(scan, members);
   const severity = scanSeverity(scan, checked);
   const tone = severity ? severityColors[severity] : undefined;
-  const name = scan.product?.name ?? "Unknown product";
-  const summary = `${scanSummary(scan, checked)} · ${timeAgo(scan.created_at)}`;
+  const name = scan.product?.name ?? t("scans.unknownProduct");
+  const summary = `${scanSummary(scan, checked, t)} · ${timeAgo(scan.created_at, t, i18n.language)}`;
   const rings = ringsFor(checked);
 
   return (
@@ -34,7 +36,7 @@ export function RecentScanRow({
       accessibilityLabel={`${name}. ${summary}`}
       onPress={onPress}
       accessibilityActions={
-        onRemove ? [{ name: "remove", label: "Remove" }] : undefined
+        onRemove ? [{ name: "remove", label: t("scans.remove") }] : undefined
       }
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === "remove") {
@@ -85,10 +87,7 @@ export function RecentScanRow({
               { zIndex: rings.shown.length - i },
             ]}
           >
-            <VerdictRing
-              initials={memberInitials(member).charAt(0)}
-              severity={s}
-            />
+            <VerdictRing initials={memberInitial(member, t)} severity={s} />
           </View>
         ))}
         {rings.more > 0 && (

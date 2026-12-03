@@ -2,9 +2,11 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "@/components";
 import { colors, radii, spacing } from "@/theme";
 import type { UndoBarProps } from "./scans.types";
+import { useTranslation } from "react-i18next";
 
 /** "Removed from recent scans · Undo" along the bottom (design 1d). */
 export function UndoBar({ text, onUndo, bottom }: UndoBarProps) {
+  const { t } = useTranslation();
   return (
     <View style={[styles.bar, { bottom }]} accessibilityLiveRegion="polite">
       <Text variant="label" color="onBrand" style={styles.text}>
@@ -17,7 +19,7 @@ export function UndoBar({ text, onUndo, bottom }: UndoBarProps) {
         style={styles.undo}
       >
         <Text variant="label" style={styles.undoText}>
-          Undo
+          {t("scans.undo")}
         </Text>
       </Pressable>
     </View>

@@ -16,6 +16,9 @@ import {
   family,
   flagged,
 } from "./fixtures";
+import { i18n } from "@/i18n/i18n";
+
+const t = i18n.t;
 
 describe("defaultSelection", () => {
   it("opens on whoever it was scanned for, else the person it's worst for", () => {
@@ -31,11 +34,11 @@ describe("defaultSelection", () => {
 
 describe("personOptions", () => {
   it("lists All, then each person, with 'none' for anyone not checked", () => {
-    expect(personOptions(flagged, family)).toEqual([
-      { id: ALL, name: "All", severity: "red" },
-      { id: YOU, name: "You", severity: "none" },
-      { id: AMMA, name: "Amma", severity: "yellow" },
-      { id: PAPA, name: "Papa", severity: "red" },
+    expect(personOptions(flagged, family, t)).toEqual([
+      { id: ALL, name: "All", initial: "", severity: "red" },
+      { id: YOU, name: "You", initial: "Y", severity: "none" },
+      { id: AMMA, name: "Amma", initial: "A", severity: "yellow" },
+      { id: PAPA, name: "Papa", initial: "P", severity: "red" },
     ]);
   });
 });
@@ -47,12 +50,12 @@ describe("verdictView", () => {
       relationship: "parent",
       conditions: ["diabetic", "hypertensive", "dyslipidemia", "obesity"],
     });
-    const view = verdictView(flagged, [you, mother, papa], AMMA);
+    const view = verdictView(flagged, [you, mother, papa], AMMA, t);
     expect(view.checkedFor).toBe("Checked for Mother · Sugar, BP +2");
   });
 
   it("shows one person's main reason and their other flags", () => {
-    const view = verdictView(flagged, family, PAPA);
+    const view = verdictView(flagged, family, PAPA, t);
     expect(view).toMatchObject({
       severity: "red",
       badge: "Avoid for Papa",
@@ -69,7 +72,7 @@ describe("verdictView", () => {
   });
 
   it("sums up everyone, with each other flag once and who it's for", () => {
-    const view = verdictView(flagged, family, ALL);
+    const view = verdictView(flagged, family, ALL, t);
     expect(view).toMatchObject({
       badge: "Avoid for Papa",
       checkedFor: "Checked for Amma & Papa",
@@ -92,18 +95,20 @@ describe("verdictView", () => {
       verdict(amma, "red", [sugar]),
       verdict(papa, "red", [sugar]),
     ]);
-    expect(verdictView(allAvoid, family, ALL).badge).toBe("Avoid for 2 people");
+    expect(verdictView(allAvoid, family, ALL, t).badge).toBe(
+      "Avoid for 2 people"
+    );
     const twoOfTwo = result({ severity: "red", member_id: AMMA }, [
       verdict(amma, "red", [sugar]),
       verdict(papa, "red", [sugar]),
     ]);
-    expect(verdictView(twoOfTwo, [amma, papa], ALL).badge).toBe(
+    expect(verdictView(twoOfTwo, [amma, papa], ALL, t).badge).toBe(
       "Avoid for everyone"
     );
   });
 
   it("asks for your conditions when nothing personal was checked", () => {
-    const view = verdictView(flagged, family, YOU);
+    const view = verdictView(flagged, family, YOU, t);
     expect(view).toMatchObject({
       severity: "none",
       badge: "Analyze for you",
@@ -117,7 +122,7 @@ describe("verdictView", () => {
     const safe = result({ severity: "green", member_id: AMMA }, [
       verdict(amma, "green", []),
     ]);
-    const view = verdictView(safe, family, AMMA);
+    const view = verdictView(safe, family, AMMA, t);
     expect(view).toMatchObject({
       badge: "Safe for Amma",
       title: "Nothing flagged",
@@ -134,6 +139,7 @@ describe("verdictView", () => {
     const unchecked = (rule: string): VerdictReason => ({
       kind: "unchecked",
       label: "Sugar not checked",
+      topic: "Sugar",
       text: "Couldn’t check sugar",
       rule_id: rule,
     });
@@ -141,7 +147,7 @@ describe("verdictView", () => {
       verdict(amma, "green", [unchecked("sugar_a"), unchecked("sugar_b")]),
     ]);
     expect(
-      verdictView(safe, family, AMMA).more.items.map((item) => item.title)
+      verdictView(safe, family, AMMA, t).more.items.map((item) => item.title)
     ).toEqual(["Salt", "Sugar not checked"]);
   });
 
@@ -149,6 +155,7 @@ describe("verdictView", () => {
     const gap = (label: string): VerdictReason => ({
       kind: "unchecked",
       label: `${label} not checked`,
+      topic: label,
       text: `Couldn’t check ${label.toLowerCase()}`,
       rule_id: label,
     });
@@ -156,14 +163,14 @@ describe("verdictView", () => {
       verdict(amma, "yellow", [gap("Sugar"), gap("Salt")]),
       verdict(papa, "yellow", [gap("Sugar")]),
     ]);
-    const view = verdictView(unchecked, family, AMMA);
+    const view = verdictView(unchecked, family, AMMA, t);
     expect(view).toMatchObject({
       title: "Couldn’t check everything",
       line: "Sugar and salt weren’t on the label, so I couldn’t check them.",
     });
     // Nothing was flagged, so there's no "Why does this matter?".
     expect(view.whyRuleId).toBeUndefined();
-    expect(verdictView(unchecked, family, ALL).line).toBe(
+    expect(verdictView(unchecked, family, ALL, t).line).toBe(
       "Sugar and salt weren’t on the label, so I couldn’t check them. Nothing else was flagged."
     );
   });
@@ -172,6 +179,7 @@ describe("verdictView", () => {
     const gapOnly: VerdictReason = {
       kind: "unchecked",
       label: "Sugar not checked",
+      topic: "Sugar",
       text: "Couldn’t check sugar",
       rule_id: "sugar",
     };
@@ -179,7 +187,7 @@ describe("verdictView", () => {
       verdict(amma, "yellow", [gapOnly]),
       verdict(papa, "yellow", [nova]),
     ]);
-    expect(verdictView(tie, family, ALL)).toMatchObject({
+    expect(verdictView(tie, family, ALL, t)).toMatchObject({
       reasonLabel: "Biggest concern",
       title: "Ultra-processed",
     });
@@ -190,13 +198,14 @@ describe("verdictView", () => {
     const gap = (label: string): VerdictReason => ({
       kind: "unchecked",
       label: `${label} not checked`,
+      topic: label,
       text: `Couldn’t check ${label.toLowerCase()}`,
       rule_id: label,
     });
     const safe = result({ severity: "green", member_id: null }, [
       verdict(you, "green", [gap("Processing"), gap("Additives")], false),
     ]);
-    const view = verdictView(safe, [you], ALL);
+    const view = verdictView(safe, [you], ALL, t);
     expect(view.title).toBe("Nothing flagged");
     expect(view.more).toEqual({
       title: "Couldn’t check",
@@ -211,24 +220,29 @@ describe("verdictView", () => {
     const gapOnly: VerdictReason = {
       kind: "unchecked",
       label: "Sugar not checked",
+      topic: "Sugar",
       text: "Couldn’t check sugar",
       rule_id: "sugar",
     };
     const flagged = result({ severity: "yellow", member_id: null }, [
       verdict(you, "yellow", [nova, gapOnly], false),
     ]);
-    expect(verdictView(flagged, [you], ALL).more.title).toBe("Couldn’t check");
+    expect(verdictView(flagged, [you], ALL, t).more.title).toBe(
+      "Couldn’t check"
+    );
     const twoFlags = result({ severity: "yellow", member_id: null }, [
       verdict(you, "yellow", [nova, palm], false),
     ]);
-    expect(verdictView(twoFlags, [you], ALL).more.title).toBe("Also flagged");
+    expect(verdictView(twoFlags, [you], ALL, t).more.title).toBe(
+      "Also flagged"
+    );
   });
 
   it("gives the general verdict while nobody has conditions", () => {
     const general = result({ severity: "yellow", member_id: null }, [
       verdict(you, "yellow", [nova], false),
     ]);
-    expect(verdictView(general, [you], ALL)).toMatchObject({
+    expect(verdictView(general, [you], ALL, t)).toMatchObject({
       badge: "Caution in general",
       reasonLabel: "General check",
       title: "Ultra-processed",

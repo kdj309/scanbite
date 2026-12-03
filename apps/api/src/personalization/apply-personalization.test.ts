@@ -2,10 +2,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { HLD_PERSONALIZATION_SEEDS } from "../workers/seed/hld-seed";
 import { applyPersonalization } from "./apply-personalization";
+import { translator } from "../i18n/i18n";
+
+const en = translator("en");
 
 describe("applyPersonalization", () => {
   it("escalates yellow to red for a diabetic when sugar exceeds the trigger", () => {
     const result = applyPersonalization({
+      t: en,
       base: {
         severity: "yellow",
         breakdown: [
@@ -50,6 +54,7 @@ describe("applyPersonalization", () => {
 
   it("does not apply when the member lacks the condition", () => {
     const result = applyPersonalization({
+      t: en,
       base: { severity: "green", breakdown: [], unevaluated: [] },
       facts: { sugar_per_100g: 18 },
       memberConditions: [],
@@ -71,6 +76,7 @@ describe("applyPersonalization", () => {
 
   it("explains every escalation, even when the rule's message is blank", () => {
     const result = applyPersonalization({
+      t: en,
       base: { severity: "yellow", breakdown: [], unevaluated: [] },
       facts: { sugar_per_100g: 18 },
       memberConditions: ["diabetic"],
@@ -96,6 +102,7 @@ describe("applyPersonalization", () => {
   it("is never Safe for them when their condition couldn't be checked", () => {
     // No sugar value at all: we can't tell whether it's fine for diabetes.
     const result = applyPersonalization({
+      t: en,
       base: { severity: "green", breakdown: [], unevaluated: [] },
       facts: {},
       memberConditions: ["diabetic"],
@@ -146,6 +153,7 @@ describe("applyPersonalization", () => {
 
     it("escalates a sugary drink with the drink rule, without a per-100g gap", () => {
       const result = applyPersonalization({
+        t: en,
         base,
         facts: { product_form: "liquid", sugar_per_100ml: 10.6 },
         memberConditions: ["diabetic"],
@@ -161,6 +169,7 @@ describe("applyPersonalization", () => {
 
     it("uses only the solid rule on a solid", () => {
       const result = applyPersonalization({
+        t: en,
         base,
         facts: { product_form: "solid", sugar_per_100g: 20 },
         memberConditions: ["diabetic"],
@@ -189,6 +198,7 @@ describe("applyPersonalization", () => {
 
     it("escalates a very salty snack to Avoid for BP (Ompudi, 1415 mg/100 g)", () => {
       const result = applyPersonalization({
+        t: en,
         base: yellow,
         facts: { product_form: "solid", sodium_per_100g: 1415.2 },
         memberConditions: ["hypertensive"],
@@ -205,6 +215,7 @@ describe("applyPersonalization", () => {
 
     it("leaves salt at or under the ICMR level alone, and says it checked", () => {
       const result = applyPersonalization({
+        t: en,
         base: green,
         facts: { product_form: "solid", sodium_per_100g: 250 },
         memberConditions: ["hypertensive", "chronic_kidney_disease"],
@@ -220,6 +231,7 @@ describe("applyPersonalization", () => {
 
     it("uses the 70 mg/100 ml level for drinks", () => {
       const result = applyPersonalization({
+        t: en,
         base: green,
         facts: { product_form: "liquid", sodium_per_100ml: 80 },
         memberConditions: ["cardiovascular"],
@@ -234,6 +246,7 @@ describe("applyPersonalization", () => {
 
     it("gives someone with BP and heart disease one salt flag, not two", () => {
       const result = applyPersonalization({
+        t: en,
         base: yellow,
         facts: { product_form: "solid", sodium_per_100g: 600 },
         memberConditions: ["cardiovascular", "hypertensive"],
@@ -248,6 +261,7 @@ describe("applyPersonalization", () => {
 
     it("is never Safe when salt is missing, with one gap naming every condition", () => {
       const result = applyPersonalization({
+        t: en,
         base: green,
         facts: { product_form: "solid", sugar_per_100g: 1 },
         memberConditions: [
@@ -272,6 +286,7 @@ describe("applyPersonalization", () => {
 
     it("doesn't touch members without these conditions", () => {
       const result = applyPersonalization({
+        t: en,
         base: yellow,
         facts: { product_form: "solid", sodium_per_100g: 1415 },
         memberConditions: ["dyslipidemia"],

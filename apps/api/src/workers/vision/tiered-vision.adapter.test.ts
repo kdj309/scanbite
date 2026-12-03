@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import type { ClaudeVisionAdapter } from "./claude-vision.adapter";
 import type { ExtractionOutput } from "./extraction-output";
-import type { GeminiVisionAdapter } from "./gemini-vision.adapter";
 import { TieredVisionAdapter } from "./tiered-vision.adapter";
+import type { VisionPort } from "./vision.port";
 
 const INPUT = { barcode: "123", photoKeys: ["labels/123/a.jpg"] };
 
@@ -22,16 +21,12 @@ function extraction(
   };
 }
 
-function fakeGemini(
-  behavior: () => Promise<ExtractionOutput>
-): GeminiVisionAdapter {
-  return { extract: behavior } as unknown as GeminiVisionAdapter;
+function fakeGemini(behavior: () => Promise<ExtractionOutput>): VisionPort {
+  return { extract: behavior };
 }
 
-function fakeClaude(
-  behavior: () => Promise<ExtractionOutput>
-): ClaudeVisionAdapter {
-  return { extract: behavior } as unknown as ClaudeVisionAdapter;
+function fakeClaude(behavior: () => Promise<ExtractionOutput>): VisionPort {
+  return { extract: behavior };
 }
 
 describe("TieredVisionAdapter", () => {

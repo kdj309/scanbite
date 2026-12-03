@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { HydratedDocument, SchemaTypes, Types } from "mongoose";
+import type { Serving } from "@foodscanner/shared";
 import {
   VersionIngredient,
   VersionIngredientSchema,
@@ -32,6 +33,10 @@ export class LabelFacts {
 
   @Prop({ type: Number })
   additive_count?: number;
+
+  /** The serving the label states, kept to show values per serving later; the rules use per 100. */
+  @Prop({ type: Object })
+  serving?: Serving;
 }
 
 const LabelFactsSchema = SchemaFactory.createForClass(LabelFacts);
@@ -68,6 +73,13 @@ export class Submission {
   /** Label checks only: who it's checked for; null = everyone. */
   @Prop({ type: SchemaTypes.ObjectId, ref: "HouseholdMember", default: null })
   for_member_id!: Types.ObjectId | null;
+
+  /**
+   * Label checks only: one taken again ("Scan the label again", design 2c)
+   * replaces this earlier check of the same pack once it's read.
+   */
+  @Prop({ type: SchemaTypes.ObjectId, default: null })
+  replaces_label_check_id!: Types.ObjectId | null;
 
   /** Label checks only, once read. */
   @Prop({ type: LabelFactsSchema, default: null })

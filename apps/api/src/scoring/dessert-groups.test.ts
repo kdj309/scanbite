@@ -5,6 +5,7 @@ import { factsFromVersion } from "./facts";
 import { applyPersonalization } from "../personalization/apply-personalization";
 import { HLD_PERSONALIZATION_SEEDS } from "../workers/seed/hld-seed";
 import { HLD_EXAMPLE_RULES } from "./hld-example-rules";
+import { translator } from "../i18n/i18n";
 
 /** A real label: Divine Crunchy Butterscotch ice cream, per 100 ml. */
 const DIVINE: {
@@ -86,6 +87,7 @@ describe("dessert groups", () => {
       facts: kulfi,
       memberConditions: ["hypertensive"],
       rules: HLD_PERSONALIZATION_SEEDS,
+      t: translator("en"),
     });
     assert.deepEqual(
       overlay.flags.map((flag) => [flag.rule_id, flag.severity]),

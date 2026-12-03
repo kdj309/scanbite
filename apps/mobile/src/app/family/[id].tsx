@@ -25,6 +25,7 @@ import {
 import { hasHealthConsent, useMe } from "@/features/consent/api";
 import { askHealthConsent } from "@/features/consent/ask";
 import { HouseholdLoading } from "@/features/household/household-loading";
+import { LanguageRow } from "@/features/language/language-row";
 import { nameMissing } from "@/features/household/members";
 import {
   AgePicker,
@@ -37,9 +38,11 @@ import type {
   EditFormProps,
   EditMemberParams,
 } from "@/features/household/household.types";
+import { useTranslation } from "react-i18next";
 
 /** Edit one person: name, age, conditions, allergies; or remove them. */
 export default function EditMember() {
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<EditMemberParams>();
   const household = useHousehold();
   const member = household.data?.members.find((m) => m.id === id);
@@ -51,9 +54,9 @@ export default function EditMember() {
     // Removed meanwhile (or a stale link).
     return (
       <SafeAreaView style={[styles.center, styles.gap]}>
-        <Text>This person isn’t in your family any more.</Text>
+        <Text>{t("family.goneNow")}</Text>
         <Button
-          title="Back"
+          title={t("common.back")}
           variant="secondary"
           onPress={() => router.back()}
         />
@@ -68,6 +71,7 @@ export default function EditMember() {
 }
 
 function EditForm({ member }: EditFormProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<MemberForm>(() => formFromMember(member));
   const [scrolled, setScrolled] = useState(false);
@@ -96,12 +100,12 @@ function EditForm({ member }: EditFormProps) {
 
   function confirmRemove() {
     Alert.alert(
-      `Remove ${member.name}?`,
-      "Scans will stop showing a verdict for them.",
+      t("family.removeAsk", { name: member.name }),
+      t("family.removeBody"),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: t("scanner.cancel"), style: "cancel" },
         {
-          text: "Remove",
+          text: t("family.remove"),
           style: "destructive",
           onPress: () => remove.mutate(),
         },
@@ -116,11 +120,13 @@ function EditForm({ member }: EditFormProps) {
         <View style={[styles.bar, scrolled && styles.barScrolled]}>
           <IconButton
             icon="chevronLeft"
-            label="Back"
+            label={t("common.back")}
             onPress={() => router.back()}
           />
           <Text variant="h2">
-            {self ? "Your profile" : `Edit ${member.name}`}
+            {self
+              ? t("family.yourProfile")
+              : t("person.editOther", { name: member.name })}
           </Text>
         </View>
         <ScrollView
@@ -137,30 +143,31 @@ function EditForm({ member }: EditFormProps) {
             onChange={(name) => update({ name })}
           />
           <View style={styles.section}>
-            <Text variant="h2">Age</Text>
+            <Text variant="h2">{t("person.ageTitle")}</Text>
             <AgePicker
               value={form.ageBand}
               onChange={(ageBand) => update({ ageBand })}
             />
           </View>
           <View style={styles.section}>
-            <Text variant="h2">Conditions</Text>
+            <Text variant="h2">{t("family.conditionsTitle")}</Text>
             <ConditionsPicker
               value={form.conditions}
               onChange={(conditions) => update({ conditions })}
             />
           </View>
           <View style={styles.section}>
-            <Text variant="h2">Allergies</Text>
+            <Text variant="h2">{t("family.allergiesTitle")}</Text>
             <AllergiesPicker
               value={form.allergies}
               onChange={(allergies) => update({ allergies })}
             />
           </View>
+          {self && <LanguageRow />}
           {self && (
             <LinkRow
               icon="lock"
-              label="Privacy & data"
+              label={t("family.privacy")}
               onPress={() => router.push("/privacy")}
             />
           )}
@@ -169,11 +176,11 @@ function EditForm({ member }: EditFormProps) {
           {/* By the buttons, not the end of the form: always in view. */}
           {error && (
             <Text variant="caption" accessibilityRole="alert">
-              Couldn’t save. {error.message}
+              {t("common.couldntSave", { message: error.message })}
             </Text>
           )}
           <Button
-            title="Save changes"
+            title={t("family.saveChanges")}
             onPress={() => {
               // Health info needs "I agree" first (design 0b); renaming or
               // removing someone never does. Back here after, edits kept.
@@ -192,8 +199,8 @@ function EditForm({ member }: EditFormProps) {
             <Button
               variant="danger"
               icon="trash"
-              title={`Remove ${member.name}`}
-              accessibilityHint="Removes them from your family"
+              title={t("family.removeNamed", { name: member.name })}
+              accessibilityHint={t("family.removeHint")}
               onPress={confirmRemove}
               disabled={busy}
             />

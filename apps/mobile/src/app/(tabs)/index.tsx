@@ -11,8 +11,11 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Bitey, Button, DotPattern, Text } from "@/components";
 import { ScanCard } from "@/features/home/scan-card";
+import { useStoredLanguage } from "@/i18n/language-store";
 import { scanCardCopy } from "@/features/home/scan-copy";
 import { ScanFor } from "@/features/home/scan-for";
+import { InProgress } from "@/features/outbox/in-progress";
+import { SearchBar } from "@/features/home/search-bar";
 import { useHousehold } from "@/features/household/api";
 import { openEdit } from "@/features/household/edit-link";
 import { HouseholdLoading } from "@/features/household/household-loading";
@@ -38,10 +41,13 @@ import type {
   Nudge,
   RecentScansProps,
 } from "@/features/home/home.types";
+import { useTranslation } from "react-i18next";
 
 /** Scan, recent scans, and a nudge to finish the family (design S1). */
 export default function Home() {
+  const { t } = useTranslation();
   const setupSeen = useSetupSeen();
+  const language = useStoredLanguage();
   const household = useHousehold();
   const insets = useSafeAreaInsets();
   const [scanForId, setScanForId] = useState<string | undefined>();
@@ -51,7 +57,8 @@ export default function Home() {
     return <ActivityIndicator style={styles.fill} />;
   }
   if (setupSeen.data === false) {
-    return <Redirect href="/onboarding" />;
+    // A new phone chooses its language first (design L-B).
+    return <Redirect href={language.data ? "/onboarding" : "/language"} />;
   }
   if (household.data === undefined) {
     return <HouseholdLoading household={household} />;
@@ -71,10 +78,10 @@ export default function Home() {
         <View style={styles.greeting}>
           <View style={styles.fill}>
             <Text variant="label" color="onBrand">
-              {name ? `Namaste, ${name}` : "Namaste"}
+              {name ? t("home.namasteNamed", { name }) : t("home.namaste")}
             </Text>
             <Text variant="h1" color="onBrand" accessibilityRole="header">
-              What’s in the basket?
+              {t("home.basket")}
             </Text>
           </View>
           <View style={styles.biteyDisc}>
@@ -82,7 +89,7 @@ export default function Home() {
           </View>
         </View>
         <ScanCard
-          {...scanCardCopy(scanFor ? [scanFor] : checked)}
+          {...scanCardCopy(scanFor ? [scanFor] : checked, t)}
           memberId={scanFor?.id}
         />
         {checked.length >= 2 && (
@@ -94,6 +101,8 @@ export default function Home() {
         )}
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        <SearchBar />
+        <InProgress />
         <RecentScans
           members={members}
           checked={checked}
@@ -107,8 +116,8 @@ export default function Home() {
         <UndoBar
           text={
             removal.waiting.label_check_id
-              ? "Label check removed"
-              : "Removed from recent scans"
+              ? t("scans.labelRemoved")
+              : t("scans.removed")
           }
           onUndo={removal.undo}
           bottom={spacing.md}
@@ -124,15 +133,16 @@ function RecentScans({
   hiddenId,
   onRemove,
 }: RecentScansProps) {
+  const { t } = useTranslation();
   const scans = useRecentScans();
   // One row swiped open at a time.
   const [openId, setOpenId] = useState<string>();
   if (scans.data === undefined) {
     return scans.isError ? (
       <View style={styles.center}>
-        <Text color="secondary">Can’t load your scans right now.</Text>
+        <Text color="secondary">{t("scans.cantLoad")}</Text>
         <Button
-          title="Try again"
+          title={t("common.tryAgain")}
           variant="link"
           onPress={() => void scans.refetch()}
         />
@@ -149,13 +159,18 @@ function RecentScans({
     <View>
       <View style={styles.sectionHead}>
         <Text variant="h2" accessibilityRole="header">
-          Recent scans
+          {t("scans.title")}
         </Text>
         {checked.length > 0 && (
           <Text variant="caption">
             {checked.length > 2
-              ? `Checked for ${checked.length} people`
-              : `Checked for ${joinNames(checked.map(sentenceName), "&")}`}
+              ? t("scans.checkedForCount", { count: checked.length })
+              : t("scans.checkedFor", {
+                  names: joinNames(
+                    checked.map((member) => sentenceName(member, t)),
+                    t("scans.amp")
+                  ),
+                })}
           </Text>
         )}
       </View>
@@ -173,7 +188,9 @@ function RecentScans({
             setOpenId(undefined);
             onRemove(scan);
           }}
-          label={`Remove ${scan.product?.name ?? "this scan"}`}
+          label={t("scans.removeNamed", {
+            name: scan.product?.name ?? t("scans.thisScan"),
+          })}
         >
           <RecentScanRow
             scan={scan}
@@ -192,6 +209,7 @@ function RecentScans({
 
 /** First launch (design S1a): Bitey with a barcode, where scans will go. */
 function NoScansYet() {
+  const { t } = useTranslation();
   return (
     <View style={styles.empty}>
       <View
@@ -207,7 +225,7 @@ function NoScansYet() {
         </View>
       </View>
       <Text variant="bodyStrong" color="secondary">
-        Your scans will show up here
+        {t("scans.empty")}
       </Text>
     </View>
   );
@@ -215,17 +233,18 @@ function NoScansYet() {
 
 /** Points at whoever scans can't check yet: the whole family, or you. */
 function FamilyNudge({ self, checked }: FamilyNudgeProps) {
+  const { t } = useTranslation();
   let nudge: Nudge;
   if (checked.length === 0) {
     nudge = {
-      text: "Set up your family so every scan checks them",
-      action: "Set up",
+      text: t("home.nudgeSetUp"),
+      action: t("home.nudgeSetUpAction"),
       onPress: () => router.navigate("/family"),
     };
   } else if (self && !hasHealthProfile(self)) {
     nudge = {
-      text: "Add your own conditions so scans check you too",
-      action: "Add",
+      text: t("home.nudgeSelf"),
+      action: t("home.nudgeSelfAction"),
       onPress: () => openEdit(self),
     };
   } else {

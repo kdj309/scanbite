@@ -11,6 +11,7 @@ import {
   rankCautionAlternatives,
   type RuleFacts,
 } from "./rank-alternatives";
+import { translator } from "../i18n/i18n";
 
 // The real dev seed rules: FSSAI/UK sugar + salt, palm oil, additives,
 // NOVA, the diabetic sugar escalation and the condition salt rules.
@@ -31,6 +32,7 @@ const context = (
   const withForm = { product_form: "solid", ...facts };
   const base = evaluateRules(withForm, HLD_EXAMPLE_RULES);
   return {
+    t: translator("en"),
     base,
     facts: withForm,
     ruleLabels,

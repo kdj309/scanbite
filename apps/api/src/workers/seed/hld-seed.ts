@@ -3,23 +3,27 @@ import {
   WHO_DESSERT_LIMITS,
 } from "../../scoring/hld-example-rules";
 
-// Version 2 (2026-11-16): adds the WHO dessert limits. A new version, not
-// an edit, so verdicts cached under version 1 aren't reused.
+// Version 2 (2026-11-16): adds the WHO dessert limits. Version 3
+// (2026-11-26): the same limits, reasons in plain words with the number
+// ("More than 22.5 g sugar per 100 g: very high") instead of standard names
+// and years; sources stay in the explainers. A new version, not an edit, so
+// verdicts cached under an older one aren't reused.
 export const HLD_RULE_SET_SEED = {
-  version: "2",
-  effective_from: new Date("2026-11-16T00:00:00.000Z"),
+  version: "3",
+  effective_from: new Date("2026-11-26T00:00:00.000Z"),
   effective_to: null as Date | null,
   rules: HLD_EXAMPLE_RULES,
 };
 
+// Condition rules version 2 (2026-11-26): plain-words messages, same limits.
 const DIABETIC_SUGAR_RULE = {
-  version: "1",
-  effective_from: new Date("2026-01-01T00:00:00.000Z"),
+  version: "2",
+  effective_from: new Date("2026-11-26T00:00:00.000Z"),
   effective_to: null as Date | null,
   condition: "diabetic" as const,
   operator: ">" as const,
   effect: "escalate one level" as const,
-  message: "High sugar — caution advised for diabetics",
+  message: "Sugar this high needs care with diabetes",
   label: "Too sweet for diabetes",
 };
 
@@ -51,15 +55,15 @@ const SALT_CONDITIONS = [
 const ICMR_SALT_RULES = SALT_CONDITIONS.flatMap(
   ({ condition, label, ...rest }) => {
     const rule = {
-      version: "1",
-      effective_from: new Date("2026-01-01T00:00:00.000Z"),
+      version: "2",
+      effective_from: new Date("2026-11-26T00:00:00.000Z"),
       effective_to: null as Date | null,
       condition,
       operator: ">" as const,
       effect: "escalate one level" as const,
       // Not "caution": over this level it's always Avoid, since the base
       // FSSAI salt rule (120 mg) has already made it Caution.
-      message: `Over ICMR's high-salt level — not advised for ${rest.for}`,
+      message: `Over India's high-salt level (ICMR): not advised with ${rest.for}`,
       label,
     };
     return [

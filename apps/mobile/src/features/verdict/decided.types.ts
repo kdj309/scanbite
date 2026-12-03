@@ -21,7 +21,6 @@ export interface DecidedFor {
 
 /** How a nutrient is named in the nutrition table. */
 export interface NutrientLabel {
-  name: string;
   /** Shown indented under the one before (sugar under carbohydrate). */
   sub?: boolean;
 }
@@ -29,7 +28,6 @@ export interface NutrientLabel {
 /** One of the four key-number tiles. */
 export interface TileSpec {
   key: NutrientKey;
-  name: string;
   /** Energy shows its number alone: "kcal" doesn't fit a quarter-width tile. */
   unitShown: boolean;
 }
@@ -37,6 +35,8 @@ export interface TileSpec {
 export interface NutritionRow {
   name: string;
   value: string;
+  /** The same in one serving, when the label states one (design 12b). */
+  perServing?: string;
   sub: boolean;
   /** Set when a flag read this nutrient. */
   tone?: FlagTone;
@@ -45,6 +45,8 @@ export interface NutritionRow {
 export interface Tile {
   name: string;
   value: string;
+  /** "11.3 g / serving", when the label states a serving. */
+  perServing?: string;
   tone?: FlagTone;
 }
 
@@ -83,11 +85,15 @@ export interface ChecksCardProps {
 export interface NutrientTilesProps {
   tiles: readonly Tile[];
   basis: string;
+  /** "40 g": the label's serving, when values are shown per serving too. */
+  serving: string | undefined;
 }
 
 export interface LabelDetailsProps {
   rows: readonly NutritionRow[];
   ingredients: readonly string[];
+  /** "100 g", the first column's heading when a serving column is shown. */
+  basis: string;
 }
 
 export interface CheckMarkProps {

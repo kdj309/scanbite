@@ -7,7 +7,6 @@ import {
   worstSeverity,
 } from "../scoring/evaluate-rules";
 import {
-  FALLBACK_LABEL,
   checkTopic,
   conditionName,
   factName,
@@ -30,6 +29,7 @@ export function applyPersonalization(
   // one "not checked" per topic naming all of them, and one flag per topic.
   const gaps = new Map<string, ConditionGap>();
   const productForm = readFact(input.facts, "product_form");
+  const { t } = input;
 
   for (const rule of input.rules) {
     if (!input.memberConditions.includes(rule.condition)) {
@@ -45,7 +45,7 @@ export function applyPersonalization(
       rule.threshold,
       rule.value
     );
-    const topic = checkTopic(rule.field);
+    const topic = checkTopic(rule.field, t);
 
     if (result === "inapplicable") {
       // This condition DOES apply to the member, and we genuinely could
@@ -56,7 +56,7 @@ export function applyPersonalization(
         ruleId: rule.id,
         conditions: [],
       };
-      const name = conditionName(rule.condition);
+      const name = conditionName(rule.condition, t);
       if (!gap.conditions.includes(name)) {
         gap.conditions.push(name);
       }
@@ -65,7 +65,7 @@ export function applyPersonalization(
     }
 
     if (result !== "matched") {
-      checked.push({ topic, for: conditionName(rule.condition) });
+      checked.push({ topic, for: conditionName(rule.condition, t) });
       continue;
     }
     if (flaggedTopics.includes(topic)) {
@@ -79,7 +79,7 @@ export function applyPersonalization(
     flags.push({
       kind: "flag",
       severity: escalateOneLevel(input.base.severity),
-      label: rule.label?.trim() || FALLBACK_LABEL.flag,
+      label: rule.label?.trim() || t("flagged"),
       text: rule.message,
       rule_id: rule.id,
       field: rule.field,
@@ -88,9 +88,13 @@ export function applyPersonalization(
 
   const unchecked: UncheckedReason[] = [...gaps].map(([topic, gap]) =>
     uncheckedReason(
-      `Couldn't check ${factName(gap.field)} for ${listInWords(gap.conditions)}`,
+      t("couldntCheckFor", {
+        fact: factName(gap.field, t),
+        conditions: listInWords(gap.conditions, t("and")),
+      }),
       gap.ruleId,
-      topic
+      topic,
+      t
     )
   );
 
@@ -108,8 +112,8 @@ export function applyPersonalization(
 }
 
 /** ["hypertension", "heart disease", "x"] -> "hypertension, heart disease and x". */
-function listInWords(items: string[]): string {
+function listInWords(items: string[], and: string): string {
   return items.length > 1
-    ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`
+    ? `${items.slice(0, -1).join(", ")} ${and} ${items[items.length - 1]}`
     : (items[0] ?? "");
 }

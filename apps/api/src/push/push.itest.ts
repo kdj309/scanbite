@@ -117,6 +117,7 @@ describe("push notifications (integration)", () => {
   const notifier = new PushNotifier(
     submissions as never,
     versions as never,
+    mongoose.model(User.name, UserSchema) as never,
     devices,
     householdVerdicts,
     sender,

@@ -10,6 +10,7 @@ import { signInAnonymously } from "@/api/client";
 import { API_BASE_URL } from "@/api/config";
 import { readTokens } from "@/api/token-store";
 import type { SessionProviderProps } from "./session.types";
+import { useTranslation } from "react-i18next";
 
 /** The stored session, or a new anonymous account on first open. */
 async function ensureSession(): Promise<true> {
@@ -24,6 +25,7 @@ async function ensureSession(): Promise<true> {
  * household is saved from the first scan (no sign-up before scanning).
  */
 export function SessionProvider({ children }: SessionProviderProps) {
+  const { t } = useTranslation();
   const session = useQuery({
     queryKey: ["session"],
     queryFn: ensureSession,
@@ -39,7 +41,7 @@ export function SessionProvider({ children }: SessionProviderProps) {
     <View style={styles.center}>
       {session.isError ? (
         <>
-          <Text>Can&apos;t reach ScanBite right now.</Text>
+          <Text>{t("privacy.cantReach")}</Text>
           {__DEV__ && (
             <Text style={styles.detail}>
               {API_BASE_URL}
@@ -47,7 +49,10 @@ export function SessionProvider({ children }: SessionProviderProps) {
               {session.error.message}
             </Text>
           )}
-          <Button title="Try again" onPress={() => void session.refetch()} />
+          <Button
+            title={t("common.tryAgain")}
+            onPress={() => void session.refetch()}
+          />
         </>
       ) : (
         <ActivityIndicator />

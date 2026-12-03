@@ -3,6 +3,9 @@ import { describe, it } from "node:test";
 import type { EvaluationResult } from "../scoring/evaluate-rules";
 import type { MemberOverlay } from "./member-overlay";
 import { buildVerdictReasons } from "./verdict-reasons";
+import { translator } from "../i18n/i18n";
+
+const en = translator("en");
 
 const base: EvaluationResult = {
   severity: "red",
@@ -44,6 +47,7 @@ const labels = { palm_oil: "Palm oil", sugar_uk_fop: "Very high sugar" };
 describe("buildVerdictReasons", () => {
   it("puts the worst flag first, so reasons[0] is the main reason", () => {
     const reasons = buildVerdictReasons({
+      t: en,
       base,
       overlay: noOverlay,
       ruleLabels: labels,
@@ -59,6 +63,7 @@ describe("buildVerdictReasons", () => {
 
   it("on a tie, the member's condition rule beats a general rule", () => {
     const reasons = buildVerdictReasons({
+      t: en,
       base,
       overlay: {
         severity: "red",
@@ -87,10 +92,12 @@ describe("buildVerdictReasons", () => {
     const gap = {
       kind: "unchecked" as const,
       label: "Salty for BP",
+      topic: "Salt",
       text: "Couldn't check salt for hypertension",
       rule_id: "hypertension_sodium",
     };
     const reasons = buildVerdictReasons({
+      t: en,
       base,
       overlay: {
         severity: "red",
@@ -111,6 +118,7 @@ describe("buildVerdictReasons", () => {
 
   it("shows general gaps on a green verdict, named by topic", () => {
     const reasons = buildVerdictReasons({
+      t: en,
       base: { ...base, severity: "green", breakdown: [] },
       overlay: {
         severity: "green",

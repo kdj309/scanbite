@@ -10,11 +10,13 @@ import { evaluateRules, passedRules } from "../scoring/evaluate-rules";
 import { HLD_EXAMPLE_RULES } from "../scoring/hld-example-rules";
 import { HLD_PERSONALIZATION_SEEDS } from "../workers/seed/hld-seed";
 import { catalogEntry } from "./catalog-entry";
+import { translator } from "../i18n/i18n";
 
 const context = (facts: Record<string, unknown>): ProductContext => {
   const withForm = { product_form: "solid", ...facts };
   const base = evaluateRules(withForm, HLD_EXAMPLE_RULES);
   return {
+    t: translator("en"),
     base,
     facts: withForm,
     ruleLabels: Object.fromEntries(

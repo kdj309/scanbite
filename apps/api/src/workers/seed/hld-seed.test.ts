@@ -19,11 +19,12 @@ describe("HLD seed documents", () => {
     const byId = Object.fromEntries(
       HLD_RULE_SET_SEED.rules.map((rule) => [rule.id, rule])
     );
-    assert.equal(HLD_RULE_SET_SEED.version, "2");
+    assert.equal(HLD_RULE_SET_SEED.version, "3");
     assert.equal(byId.sugar_uk_fop?.operator, ">");
     assert.equal(byId.sugar_uk_fop?.threshold, 22.5);
     assert.equal(byId.sugar_uk_fop?.severity, "red");
-    assert.match(byId.sugar_uk_fop?.reason ?? "", /UK FoP/);
+    // Plain words with the number; the source is cited in the explainer.
+    assert.match(byId.sugar_uk_fop?.reason ?? "", /22\.5 g sugar per 100 g/);
     assert.doesNotMatch(byId.sugar_uk_fop?.reason ?? "", /Exceeds WHO/);
     assert.equal(byId.fssai_cannot_claim_low_sugar?.operator, ">");
     assert.equal(byId.fssai_cannot_claim_low_sugar?.threshold, 5);

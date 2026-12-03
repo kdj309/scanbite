@@ -1,3 +1,4 @@
+import { parseServing } from "../product-versions/serving";
 import {
   NUTRIENT_KEYS,
   type AllergenCode,
@@ -30,6 +31,7 @@ export function mapOffProduct(product: OffProduct): OffExtraction | null {
     additive_count: product.additives_n,
     image_url: offImageUrl(product.image_front_url),
     quantity: offQuantity(product.quantity),
+    serving: parseServing(product.serving_size) ?? null,
     declared_allergens: declaredAllergens(product),
     declared_veg: declaredVeg(product),
   };

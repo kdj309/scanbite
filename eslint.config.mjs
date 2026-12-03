@@ -28,6 +28,9 @@ export default defineConfig(
       "apps/mobile/example/**",
       "apps/mobile/.expo/**",
       "apps/mobile/expo-env.d.ts",
+      // Local-only, gitignored: the icon generator and research scripts.
+      "apps/mobile/assets/icon-source/**",
+      "docs/research/**",
     ],
   },
   {

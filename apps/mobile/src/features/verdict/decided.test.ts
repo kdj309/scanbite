@@ -1,10 +1,12 @@
 import type { Verdict } from "@foodscanner/shared";
+import { i18n } from "@/i18n/i18n";
 import {
   basis,
   decidedFor,
   decidedParams,
   flaggedNutrients,
   nutritionRows,
+  servingFor,
   sourceLine,
   tiles,
 } from "./decided";
@@ -20,6 +22,8 @@ import {
 } from "./fixtures";
 
 /** A real label: Adukale potato chips, per 100 g. */
+const t = i18n.t;
+
 const CHIPS = {
   energy_kcal_per_100g: 546,
   carbohydrate_per_100g: 54,
@@ -43,9 +47,9 @@ const verdict = (flags: [string | undefined, FlagTone][]): Verdict => ({
 
 describe("how we decided", () => {
   it("names where the facts came from", () => {
-    expect(sourceLine("catalog")).toBe("From Open Food Facts");
-    expect(sourceLine("ai_photos")).toBe("Read by AI from the label");
-    expect(sourceLine("label_check")).toBe("Checked from your label");
+    expect(sourceLine("catalog", t)).toBe("From Open Food Facts");
+    expect(sourceLine("ai_photos", t)).toBe("Read by AI from the label");
+    expect(sourceLine("label_check", t)).toBe("Checked from your label");
   });
 
   it("marks the nutrient a flag read, per 100 g or 100 ml", () => {
@@ -74,7 +78,7 @@ describe("how we decided", () => {
   });
 
   it("shows the four key numbers, sodium in its flag's tone", () => {
-    expect(tiles(CHIPS, new Map([["sodium", "yellow"]]))).toEqual([
+    expect(tiles(CHIPS, new Map([["sodium", "yellow"]]), t)).toEqual([
       { name: "Sugar", value: "3 g", tone: undefined },
       { name: "Sodium", value: "890 mg", tone: "yellow" },
       { name: "Fat", value: "34 g", tone: undefined },
@@ -84,7 +88,7 @@ describe("how we decided", () => {
 
   it("lists only what the label gave, in label order", () => {
     expect(
-      nutritionRows(CHIPS, new Map()).map((row) => [row.name, row.sub])
+      nutritionRows(CHIPS, new Map(), t).map((row) => [row.name, row.sub])
     ).toEqual([
       ["Energy", false],
       ["Carbohydrate", false],
@@ -99,8 +103,57 @@ describe("how we decided", () => {
     expect(basis({ sugar_per_100ml: 11.9 })).toBe("100 ml");
   });
 
+  describe("per serving (design 12b)", () => {
+    // The Whole Truth dates & nuts bar, stored per 100 g; 1 bar = 40 g.
+    const BAR = {
+      sugar_per_100g: 28.25,
+      sodium_per_100g: 13.5,
+      total_fat_per_100g: 27,
+      energy_kcal_per_100g: 502.5,
+    };
+    const serving = servingFor(BAR, { amount: 40, unit: "g" });
+
+    it("shows each key number in one serving too", () => {
+      expect(
+        tiles(BAR, new Map(), t, serving).map((tile) => tile.perServing)
+      ).toEqual([
+        "11.3 g / serving",
+        "5.4 mg / serving",
+        "10.8 g / serving",
+        "201 / serving",
+      ]);
+    });
+
+    it("adds a serving column to the nutrition table", () => {
+      expect(
+        nutritionRows(BAR, new Map(), t, serving).map((row) => row.perServing)
+      ).toEqual(["201 kcal", "11.3 g", "10.8 g", "5.4 mg"]);
+    });
+
+    it("scales only values on the serving's own basis", () => {
+      const mixed = { sugar_per_100g: 10, sodium_per_100ml: 40 };
+      const rows = nutritionRows(
+        mixed,
+        new Map(),
+        t,
+        servingFor(mixed, { amount: 30, unit: "g" })
+      );
+      expect(rows.map((row) => row.perServing)).toEqual(["3 g", undefined]);
+    });
+
+    it("shows no serving when the label gave no numbers", () => {
+      expect(servingFor({}, { amount: 40, unit: "g" })).toBeUndefined();
+    });
+
+    it("shows nothing per serving when the units don't match", () => {
+      // A serving in ml can't turn values per 100 g into a serving's worth.
+      expect(servingFor(BAR, { amount: 200, unit: "ml" })).toBeUndefined();
+      expect(servingFor(BAR, null)).toBeUndefined();
+    });
+  });
+
   it("shows a dash for a key number the label didn't give", () => {
-    expect(tiles({ sugar_per_100g: 3 }, new Map())[1].value).toBe("–");
+    expect(tiles({ sugar_per_100g: 3 }, new Map(), t)[1].value).toBe("–");
   });
 
   describe("decidedFor", () => {

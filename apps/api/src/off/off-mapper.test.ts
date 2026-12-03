@@ -281,6 +281,21 @@ describe("mapOffProduct", () => {
     assert.equal(mapOffProduct({ product_name: "Mystery Snack" }), null);
   });
 
+  it("keeps the pack's serving in grams or ml, or none", () => {
+    const serving = (serving_size?: string) =>
+      mapOffProduct({
+        ingredients: [{ text: "Dates" }],
+        serving_size,
+      })?.serving;
+    assert.deepEqual(serving("1 bar (40 g)"), { amount: 40, unit: "g" });
+    assert.deepEqual(serving("200 ml"), { amount: 200, unit: "ml" });
+    assert.equal(serving("2 biscuits"), null);
+    assert.deepEqual(serving("12,5 g"), { amount: 12.5, unit: "g" });
+    assert.deepEqual(serving("2 x 20 g (40 g)"), { amount: 40, unit: "g" });
+    assert.equal(serving("20 g, 40 g"), null);
+    assert.equal(serving(undefined), null);
+  });
+
   it("maps a complete product", () => {
     const result = mapOffProduct({
       product_name: "Parle-G",

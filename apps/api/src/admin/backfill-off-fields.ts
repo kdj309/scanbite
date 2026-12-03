@@ -1,7 +1,7 @@
 import "reflect-metadata";
 /**
  * Fills fields added to Open Food Facts imports after products were stored:
- * image_url, quantity, declared_allergens and declared_veg. Paced under OFF's read limit
+ * image_url, quantity, serving, declared_allergens and declared_veg. Paced under OFF's read limit
  * (100 product reads/min), so ~1,900 barcodes take about 20 minutes. Only
  * empty fields are written; safe to stop and re-run.
  *
@@ -12,6 +12,7 @@ import "reflect-metadata";
  */
 import { setTimeout as sleep } from "node:timers/promises";
 import mongoose from "mongoose";
+import { parseServing } from "../product-versions/serving";
 import {
   ProductVersion,
   ProductVersionSchema,
@@ -34,7 +35,7 @@ const LIMIT = Number(
 /** ~75 reads a minute: under OFF's 100, with room for the API's own lookups. */
 const REQUEST_GAP_MS = 800;
 const FIELDS =
-  "image_front_url,quantity,allergens_tags,traces_tags,labels_tags";
+  "image_front_url,quantity,serving_size,allergens_tags,traces_tags,labels_tags";
 
 async function main() {
   await mongoose.connect(MONGO_URI);
@@ -46,6 +47,7 @@ async function main() {
       $or: [
         { image_url: null },
         { quantity: null },
+        { serving: null },
         { declared_allergens: null },
       ],
     })
@@ -62,6 +64,7 @@ async function main() {
   const filled = {
     image_url: 0,
     quantity: 0,
+    serving: 0,
     declared_allergens: 0,
     declared_veg: 0,
   };
@@ -77,6 +80,7 @@ async function main() {
       const values = {
         image_url: offImageUrl(product.image_front_url),
         quantity: offQuantity(product.quantity),
+        serving: parseServing(product.serving_size) ?? null,
         declared_allergens: declaredAllergens(product),
         declared_veg: declaredVeg(product),
       };

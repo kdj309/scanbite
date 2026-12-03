@@ -7,6 +7,7 @@ import { colors, radii, screenGutter, spacing } from "@/theme";
 import { useAgreeToHealthInfo } from "./api";
 import type { ConsentPoint, ConsentScreenProps } from "./consent.types";
 import { WhatWeSave } from "./what-we-save";
+import { useTranslation } from "react-i18next";
 
 /**
  * The full privacy policy, linked from the notice. To be published before
@@ -15,9 +16,9 @@ import { WhatWeSave } from "./what-we-save";
 export const PRIVACY_POLICY_URL = "https://scanbite.in/privacy";
 
 const POINTS: readonly ConsentPoint[] = [
-  { icon: "lock", text: "Only used to check food for your family" },
-  { icon: "never", text: "Never sold or shared" },
-  { icon: "trash", text: "Change your mind or delete it any time" },
+  { icon: "lock", text: "onlyFood" },
+  { icon: "never", text: "neverSold" },
+  { icon: "trash", text: "deleteAny" },
 ];
 
 /**
@@ -30,6 +31,7 @@ export function ConsentScreen({
   returnAfter,
   fromSetup,
 }: ConsentScreenProps) {
+  const { t } = useTranslation();
   const agree = useAgreeToHealthInfo();
   const finishSetup = useFinishSetup();
 
@@ -54,13 +56,11 @@ export function ConsentScreen({
     <SafeAreaView style={styles.screen}>
       <View style={styles.intro}>
         <Bitey size={72} />
-        <SpeechBubble style={styles.bubble}>
-          Before I ask about health, here's how I keep it safe.
-        </SpeechBubble>
+        <SpeechBubble style={styles.bubble}>{t("consent.bubble")}</SpeechBubble>
       </View>
       <ScrollView style={styles.fill} contentContainerStyle={styles.body}>
         <Text variant="h1" accessibilityRole="header">
-          Your family's health info
+          {t("consent.title")}
         </Text>
         {POINTS.map((point) => (
           <View key={point.text} style={styles.point}>
@@ -68,7 +68,7 @@ export function ConsentScreen({
               <Icon name={point.icon} size={20} color={colors.brandText} />
             </View>
             <Text variant="title" style={styles.fill}>
-              {point.text}
+              {t(`consent.${point.text}`)}
             </Text>
           </View>
         ))}
@@ -76,26 +76,30 @@ export function ConsentScreen({
       </ScrollView>
       <View style={styles.actions}>
         <Text variant="caption" style={styles.centered}>
-          By tapping I agree, you confirm you're 18 or older and agree to our{" "}
+          {t("consent.agreeBefore")}
           <Text
             variant="caption"
             color="brand"
             accessibilityRole="link"
             onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)}
           >
-            Privacy policy
+            {t("consent.policy")}
           </Text>
-          . Withdraw any time in Privacy & data.
+          {t("consent.agreeAfter")}
         </Text>
-        <Button title="I agree" onPress={onAgree} loading={agree.isPending} />
         <Button
-          title="I don't agree"
+          title={t("consent.agree")}
+          onPress={onAgree}
+          loading={agree.isPending}
+        />
+        <Button
+          title={t("consent.decline")}
           variant="secondary"
           onPress={onDecline}
           disabled={agree.isPending}
         />
         <Text variant="caption" style={styles.centered}>
-          You can still scan products and see general results.
+          {t("consent.stillScan")}
         </Text>
         {agree.isError && (
           <Text
@@ -103,7 +107,7 @@ export function ConsentScreen({
             accessibilityRole="alert"
             style={styles.centered}
           >
-            Couldn't save that. Try again.
+            {t("consent.saveFailed")}
           </Text>
         )}
       </View>

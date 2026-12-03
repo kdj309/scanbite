@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, NO_CONTENT } from "@/api/client";
 import { clearTokens } from "@/api/token-store";
+import { signOutOfGoogle } from "@/features/auth/google";
 import { clearSetupSeen } from "@/features/onboarding/setup-seen";
 
 /**
@@ -14,6 +15,8 @@ export function useDeleteAccount() {
       await api("/me", NO_CONTENT, { method: "DELETE" });
       await clearTokens();
       await clearSetupSeen();
+      // So the next sign-in on this phone asks which account, not reuses it.
+      await signOutOfGoogle().catch(() => undefined);
     },
   });
 }

@@ -1,3 +1,4 @@
+import type { AppLanguage } from "@foodscanner/shared";
 import type { UserRole } from "../database/schemas/user.schema";
 import type { VerifiedIdentity } from "./id-token-verifier";
 
@@ -10,6 +11,8 @@ export type RequestUser = {
   userId: string;
   role: UserRole;
   defaultMemberId: string | null;
+  /** What the API answers in (the app keeps it in step with its own). */
+  language: AppLanguage;
 };
 
 export type DeleteAccountOptions = { revokeApple?: boolean };

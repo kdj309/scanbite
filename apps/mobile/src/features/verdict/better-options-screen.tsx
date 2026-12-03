@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type {
   AlternativesResponse,
   HouseholdMember,
@@ -34,12 +35,14 @@ import type {
   ThumbProps,
 } from "./better-options.types";
 import { STORE_NAMES } from "./verdict-screen";
+import { useTranslation } from "react-i18next";
 
 /**
  * Healthier swaps for a flagged product (design S4): Safe ones with where
  * to buy, then "Better, not perfect" (design 4a).
  */
 export function BetterOptionsScreen({ barcode }: BetterOptionsScreenProps) {
+  const { t } = useTranslation();
   const options = useBetterOptions(barcode);
   const product = useProduct(barcode);
   const household = useHousehold();
@@ -51,7 +54,7 @@ export function BetterOptionsScreen({ barcode }: BetterOptionsScreenProps) {
       onBack={closeScreen}
       header={
         <Text variant="h1" color="onBrand" accessibilityRole="header">
-          {title(options.data, household.data?.members ?? [])}
+          {title(options.data, household.data?.members ?? [], t)}
         </Text>
       }
     >
@@ -62,7 +65,7 @@ export function BetterOptionsScreen({ barcode }: BetterOptionsScreenProps) {
         <View style={styles.center}>
           <Text>Can’t load better options right now.</Text>
           <Button
-            title="Try again"
+            title={t("common.tryAgain")}
             variant="secondary"
             onPress={() => void options.refetch()}
           />
@@ -76,6 +79,7 @@ export function BetterOptionsScreen({ barcode }: BetterOptionsScreenProps) {
 }
 
 function BetterOptionsList({ options, severity }: BetterOptionsListProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const safe = options.alternatives;
   const caution = options.better_not_perfect;
@@ -105,7 +109,7 @@ function BetterOptionsList({ options, severity }: BetterOptionsListProps) {
       {caution.length > 0 && (
         <View style={styles.section}>
           <Text variant="caption" style={styles.sectionTitle}>
-            Better, not perfect
+            {t("better2.notPerfect")}
           </Text>
           {caution.map((alternative) => (
             <CautionCard
@@ -117,9 +121,7 @@ function BetterOptionsList({ options, severity }: BetterOptionsListProps) {
       )}
       {[...safe, ...caution].some((a) => a.product.buy_links.length > 0) && (
         <Text variant="caption" style={styles.centered}>
-          {affiliate
-            ? "Check the pack before buying · Links may earn us a commission"
-            : "Check the pack before buying"}
+          {affiliate ? t("better2.checkPackAffiliate") : t("better2.checkPack")}
         </Text>
       )}
     </ScrollView>
@@ -129,18 +131,20 @@ function BetterOptionsList({ options, severity }: BetterOptionsListProps) {
 /** "Better for Papa", "Better for Amma & Papa"; plain while loading. */
 function title(
   options: AlternativesResponse | undefined,
-  members: readonly HouseholdMember[]
+  members: readonly HouseholdMember[],
+  t: TFunction
 ): string {
   const names = (options?.for_member_ids ?? [])
     .map((id) => members.find((member) => member.id === id))
     .filter((member): member is HouseholdMember => member !== undefined)
-    .map(sentenceName);
-  if (names.length === 0) return "Better options";
-  return `Better for ${joinNames(names, "&")}`;
+    .map((member) => sentenceName(member, t));
+  if (names.length === 0) return t("better.title");
+  return t("better.titleFor", { names: joinNames(names, t("scans.amp")) });
 }
 
 /** The scanned product these replace, with its verdict. */
 function InsteadOf({ product, severity }: InsteadOfProps) {
+  const { t } = useTranslation();
   return (
     <View
       style={[
@@ -150,7 +154,7 @@ function InsteadOf({ product, severity }: InsteadOfProps) {
     >
       <Thumb product={product} size={36} />
       <Text variant="title" numberOfLines={2} style={styles.fill}>
-        Instead of {product.name}
+        {t("better2.insteadOf", { name: product.name })}
       </Text>
       {severity && <SeverityBadge severity={severity} />}
     </View>
@@ -159,6 +163,7 @@ function InsteadOf({ product, severity }: InsteadOfProps) {
 
 /** A Safe swap, with where to buy it; the first is the top pick. */
 function OptionCard({ alternative, top }: OptionCardProps) {
+  const { t } = useTranslation();
   const { product, improvements } = alternative;
   const details = [product.brand, product.quantity].filter(Boolean).join(" · ");
   return (
@@ -168,7 +173,7 @@ function OptionCard({ alternative, top }: OptionCardProps) {
           <Icon name="star" size={12} color={colors.ink} />
           {/* Not shrunk: Android cut it to "Top" in this floating label. */}
           <Text variant="label" numberOfLines={1} style={styles.ribbonText}>
-            Top pick
+            {t("better2.topPick")}
           </Text>
         </View>
       )}
@@ -212,6 +217,7 @@ function OptionCard({ alternative, top }: OptionCardProps) {
  * (light buttons only); the API gives these plain, never affiliate, links.
  */
 function CautionCard({ alternative }: CautionCardProps) {
+  const { t } = useTranslation();
   const { product, improvements, still_flagged } = alternative;
   const worst = still_flagged[0];
   const caution = severityColors.yellow;
@@ -229,7 +235,7 @@ function CautionCard({ alternative }: CautionCardProps) {
             >
               <Icon name="exclaim" size={11} color={caution.onSolid} />
               <Text variant="label" style={{ color: caution.onSolid }}>
-                Caution
+                {t("severity.yellow")}
               </Text>
             </View>
           </View>
@@ -298,14 +304,15 @@ function Thumb({ product, size, tint = colors.surface }: ThumbProps) {
 }
 
 function NothingBetterYet() {
+  const { t } = useTranslation();
   return (
     <View style={styles.empty}>
       <Bitey size={80} />
       <Text variant="bodyStrong" style={styles.centered}>
-        Nothing better in our list yet
+        {t("better2.nothingYet")}
       </Text>
       <Text color="secondary" style={styles.centered}>
-        Swaps show up here as more products are added.
+        {t("better2.nothingYetLine")}
       </Text>
     </View>
   );

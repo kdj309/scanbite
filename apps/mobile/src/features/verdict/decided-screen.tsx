@@ -12,8 +12,23 @@ import {
 } from "@/components";
 import { healthChecks } from "@/features/household/members";
 import { closeScreen } from "@/navigation/close-screen";
-import { colors, radii, screenGutter, severityColors, spacing } from "@/theme";
-import { basis, decidedFor, nutritionRows, sourceLine, tiles } from "./decided";
+import {
+  colors,
+  fonts,
+  radii,
+  screenGutter,
+  severityColors,
+  spacing,
+} from "@/theme";
+import {
+  basis,
+  decidedFor,
+  nutritionRows,
+  servingFor,
+  servingText,
+  sourceLine,
+  tiles,
+} from "./decided";
 import type {
   CheckMarkProps,
   ChecksCardProps,
@@ -25,6 +40,7 @@ import type {
   LabelSection,
   NutrientTilesProps,
 } from "./decided.types";
+import { useTranslation } from "react-i18next";
 
 /**
  * How we decided, for one product and one person (design 12a): what we
@@ -35,8 +51,10 @@ export function DecidedScreen({
   members,
   memberId,
 }: DecidedScreenProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { person, verdict, flagged } = decidedFor(result, members, memberId);
+  const serving = servingFor(result.nutrition, result.serving);
 
   return (
     <BrandScreen
@@ -57,12 +75,14 @@ export function DecidedScreen({
       >
         {verdict && <ChecksCard verdict={verdict} />}
         <NutrientTiles
-          tiles={tiles(result.nutrition, flagged)}
+          tiles={tiles(result.nutrition, flagged, t, serving)}
           basis={basis(result.nutrition)}
+          serving={serving && servingText(serving)}
         />
         <LabelDetails
-          rows={nutritionRows(result.nutrition, flagged)}
+          rows={nutritionRows(result.nutrition, flagged, t, serving)}
           ingredients={result.ingredients}
+          basis={basis(result.nutrition)}
         />
         <Pressable
           accessibilityRole="link"
@@ -70,7 +90,7 @@ export function DecidedScreen({
           style={styles.link}
         >
           <Text variant="label" color="brand">
-            How ScanBite decides
+            {t("verdict2.howScanBiteDecides")}
           </Text>
           <Icon name="chevronRight" size={16} color={colors.brandText} />
         </Pressable>
@@ -84,12 +104,17 @@ export function DecidedUnavailable({
   message,
   onRetry,
 }: DecidedUnavailableProps) {
+  const { t } = useTranslation();
   return (
     <BrandScreen onBack={closeScreen} header={<Title />}>
       <View style={styles.center}>
         <Text>{message}</Text>
         {onRetry && (
-          <Button title="Try again" variant="secondary" onPress={onRetry} />
+          <Button
+            title={t("common.tryAgain")}
+            variant="secondary"
+            onPress={onRetry}
+          />
         )}
       </View>
     </BrandScreen>
@@ -97,15 +122,17 @@ export function DecidedUnavailable({
 }
 
 function Title() {
+  const { t } = useTranslation();
   return (
     <Text variant="h1" color="onBrand" accessibilityRole="header">
-      How we decided
+      {t("decided.title")}
     </Text>
   );
 }
 
 /** Who it's for and where the facts came from. */
 function DecidedHeader({ productName, person, source }: DecidedHeaderProps) {
+  const { t } = useTranslation();
   const isSelf = person?.relationship === "self";
   return (
     <>
@@ -117,13 +144,17 @@ function DecidedHeader({ productName, person, source }: DecidedHeaderProps) {
         <View style={styles.forChip}>
           <View style={styles.forInitial}>
             <Text variant="label" color="onBrand" maxFontSizeMultiplier={1}>
-              {isSelf ? "Y" : person.name.charAt(0).toUpperCase()}
+              {isSelf
+                ? t("common.youInitial")
+                : person.name.charAt(0).toUpperCase()}
             </Text>
           </View>
           <Text variant="label" numberOfLines={1} style={styles.shrink}>
             {[
-              isSelf ? "For you" : `For ${person.name}`,
-              ...healthChecks(person),
+              isSelf
+                ? t("verdict.forYou")
+                : t("verdict.forName", { name: person.name }),
+              ...healthChecks(person, t),
             ].join(" · ")}
           </Text>
         </View>
@@ -131,7 +162,7 @@ function DecidedHeader({ productName, person, source }: DecidedHeaderProps) {
       <View style={styles.source}>
         <Icon name="label" size={16} color={colors.onBrand} />
         <Text variant="label" color="onBrand">
-          {sourceLine(source)}
+          {sourceLine(source, t)}
         </Text>
       </View>
     </>
@@ -140,10 +171,11 @@ function DecidedHeader({ productName, person, source }: DecidedHeaderProps) {
 
 /** Flags in their verdict colour, gaps, then what passed. */
 function ChecksCard({ verdict }: ChecksCardProps) {
+  const { t } = useTranslation();
   return (
     <View>
       <Text variant="caption" style={styles.section}>
-        What we checked
+        {t("verdict.whatWeChecked")}
       </Text>
       <View style={styles.card}>
         {verdict.reasons.map((reason) => {
@@ -177,11 +209,14 @@ function ChecksCard({ verdict }: ChecksCardProps) {
 }
 
 /** The four key numbers; a flagged one takes its flag's colour. */
-function NutrientTiles({ tiles, basis }: NutrientTilesProps) {
+function NutrientTiles({ tiles, basis, serving }: NutrientTilesProps) {
+  const { t } = useTranslation();
   return (
     <View>
       <Text variant="caption" style={styles.section}>
-        Per {basis}
+        {serving
+          ? t("decided.perWithServing", { basis, serving })
+          : t("decided.per", { basis })}
       </Text>
       <View style={styles.tiles}>
         {tiles.map((tile) => {
@@ -191,7 +226,13 @@ function NutrientTiles({ tiles, basis }: NutrientTilesProps) {
               key={tile.name}
               style={[styles.tile, tint && { backgroundColor: tint.tint }]}
               accessible
-              accessibilityLabel={`${tile.name} ${tile.value}${tile.tone ? ", flagged" : ""}`}
+              accessibilityLabel={[
+                `${tile.name} ${tile.value}`,
+                tile.perServing,
+                tile.tone && t("decided.flagged"),
+              ]
+                .filter(Boolean)
+                .join(", ")}
             >
               <Text
                 variant="label"
@@ -207,6 +248,16 @@ function NutrientTiles({ tiles, basis }: NutrientTilesProps) {
               >
                 {tile.value}
               </Text>
+              {tile.perServing && (
+                <Text
+                  variant="caption"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  style={{ color: tint?.onTint ?? colors.inkSecondary }}
+                >
+                  {tile.perServing}
+                </Text>
+              )}
             </View>
           );
         })}
@@ -216,18 +267,32 @@ function NutrientTiles({ tiles, basis }: NutrientTilesProps) {
 }
 
 /** The full label: nutrition table and ingredients, one open at a time. */
-function LabelDetails({ rows, ingredients }: LabelDetailsProps) {
+function LabelDetails({ rows, ingredients, basis }: LabelDetailsProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState<LabelSection>();
+  // A second column only when the label states a serving (design 12b).
+  const perServing = rows.some((row) => row.perServing !== undefined);
   const toggle = (section: LabelSection) =>
     setOpen((current) => (current === section ? undefined : section));
 
   return (
     <View style={styles.card}>
       <ExpandRow
-        title="All nutrition"
+        title={t("decided.allNutrition")}
         open={open === "nutrition"}
         onPress={() => toggle("nutrition")}
       />
+      {open === "nutrition" && perServing && (
+        <View style={styles.nutrient}>
+          <View style={styles.fill} />
+          <Text variant="caption" style={styles.amount}>
+            {basis}
+          </Text>
+          <Text variant="caption" style={styles.amount}>
+            {t("decided.servingColumn")}
+          </Text>
+        </View>
+      )}
       {open === "nutrition" &&
         rows.map((row) => {
           const tint = row.tone ? severityColors[row.tone] : undefined;
@@ -242,19 +307,44 @@ function LabelDetails({ rows, ingredients }: LabelDetailsProps) {
             >
               <Text
                 variant={row.sub ? "caption" : "body"}
-                style={tint && { color: tint.onTint }}
+                style={[styles.fill, tint && { color: tint.onTint }]}
               >
                 {row.name}
               </Text>
-              <Text variant="title" style={tint && { color: tint.onTint }}>
+              <Text
+                variant="title"
+                style={[
+                  perServing && styles.amount,
+                  tint && { color: tint.onTint },
+                ]}
+                accessibilityLabel={
+                  row.perServing
+                    ? `${row.value}, ${t("decided.perServingLabel", { value: row.perServing })}`
+                    : undefined
+                }
+              >
                 {row.value}
               </Text>
+              {perServing && (
+                <Text
+                  variant="title"
+                  style={[
+                    styles.amount,
+                    styles.perServing,
+                    { color: tint?.onTint ?? colors.inkSecondary },
+                  ]}
+                  importantForAccessibility="no"
+                  accessibilityElementsHidden
+                >
+                  {row.perServing ?? "–"}
+                </Text>
+              )}
             </View>
           );
         })}
       <View style={styles.divider} />
       <ExpandRow
-        title={`Ingredients (${ingredients.length})`}
+        title={t("decided.ingredients", { count: ingredients.length })}
         open={open === "ingredients"}
         onPress={() => toggle("ingredients")}
       />
@@ -404,6 +494,10 @@ const styles = StyleSheet.create({
     borderTopColor: colors.hairline,
   },
   nutrientSub: { paddingLeft: 28 },
+  // Per 100 and per serving line up in columns (design 12b).
+  amount: { width: 84, textAlign: "right" },
+  // Same size as per 100, lighter: the rules judge per 100.
+  perServing: { fontFamily: fonts.medium },
   ingredients: {
     flexDirection: "row",
     flexWrap: "wrap",

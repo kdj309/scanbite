@@ -1,10 +1,20 @@
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, IconButton, Text } from "@/components";
-import { colors, radii, screenGutter, spacing } from "@/theme";
+import {
+  colors,
+  radii,
+  screenGutter,
+  spacing,
+  sheetBottomPadding,
+} from "@/theme";
 import type { WhySheetProps } from "./verdict.types";
+import { useTranslation } from "react-i18next";
 
 /** "Why does this matter?" for one rule (design S3). */
 export function WhySheet({ explainer, forWhom, onClose }: WhySheetProps) {
+  const { t } = useTranslation();
+  const insets = useSafeAreaInsets();
   return (
     <Modal
       visible={explainer !== undefined}
@@ -14,16 +24,25 @@ export function WhySheet({ explainer, forWhom, onClose }: WhySheetProps) {
     >
       <Pressable
         style={styles.backdrop}
-        accessibilityLabel="Close"
+        accessibilityLabel={t("common.close")}
         onPress={onClose}
       />
       {explainer && (
-        <View style={styles.sheet}>
+        <View
+          style={[
+            styles.sheet,
+            { paddingBottom: sheetBottomPadding(insets.bottom) },
+          ]}
+        >
           <View style={styles.head}>
             <Text variant="h1" accessibilityRole="header" style={styles.fill}>
               {explainer.title}
             </Text>
-            <IconButton icon="close" label="Close" onPress={onClose} />
+            <IconButton
+              icon="close"
+              label={t("common.close")}
+              onPress={onClose}
+            />
           </View>
           <ScrollView contentContainerStyle={styles.body}>
             <Text>{explainer.explainer}</Text>
@@ -37,9 +56,15 @@ export function WhySheet({ explainer, forWhom, onClose }: WhySheetProps) {
                 <Text>{explainer.addendum}</Text>
               </View>
             )}
-            <Text variant="caption">Source: {explainer.citations}</Text>
+            <Text variant="caption">
+              {t("verdict2.source", { citations: explainer.citations })}
+            </Text>
           </ScrollView>
-          <Button title="Got it" variant="secondary" onPress={onClose} />
+          <Button
+            title={t("verdict2.gotIt")}
+            variant="secondary"
+            onPress={onClose}
+          />
         </View>
       )}
     </Modal>
@@ -54,7 +79,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingHorizontal: screenGutter,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.xxl,
     borderTopLeftRadius: radii.sheet,
     borderTopRightRadius: radii.sheet,
     backgroundColor: colors.background,

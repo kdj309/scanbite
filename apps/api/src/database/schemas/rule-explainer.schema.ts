@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import type { HealthConditionCode } from "@foodscanner/shared";
+import type { AppLanguage, HealthConditionCode } from "@foodscanner/shared";
 import { HydratedDocument } from "mongoose";
 
 @Schema({ _id: false })
@@ -12,6 +12,15 @@ export class ConditionVariant {
 }
 
 const ConditionVariantSchema = SchemaFactory.createForClass(ConditionVariant);
+
+/** One explainer in another language; citations name their sources as is. */
+export type ExplainerWords = {
+  title: string;
+  explainer: string;
+  citations: string;
+  /** Condition code -> its addendum. */
+  addenda: Partial<Record<HealthConditionCode, string>>;
+};
 
 @Schema({
   collection: "rule_explainers",
@@ -32,6 +41,10 @@ export class RuleExplainer {
 
   @Prop({ required: true, trim: true })
   citations!: string;
+
+  /** Hindi and Kannada (seeded with the English); missing = English. */
+  @Prop({ type: Object, default: {} })
+  translations!: Partial<Record<Exclude<AppLanguage, "en">, ExplainerWords>>;
 
   created_at!: Date;
   updated_at!: Date;

@@ -6,6 +6,9 @@ import {
   scanSummary,
   timeAgo,
 } from "./recent";
+import { i18n } from "@/i18n/i18n";
+
+const t = i18n.t;
 
 const YOU_ID = "6ab7d04ffb5027914b128aed";
 const AMMA_ID = "6ab7d04ffb5027914b128aee";
@@ -90,28 +93,32 @@ describe("scanSummary and scanSeverity", () => {
     };
     const checked = checkedVerdicts(s, family);
     expect(checked).toEqual([]);
-    expect(scanSummary(s, checked)).toBe("Couldn’t read the label");
+    expect(scanSummary(s, checked, t)).toBe("Couldn’t read the label");
     expect(scanSeverity(s, checked)).toBeNull();
   });
 
   it("names who to avoid it for, worst first, and colours by the worst", () => {
     const s = scan({ [AMMA_ID]: "yellow", [PAPA_ID]: "red" });
     const checked = checkedVerdicts(s, family);
-    expect(scanSummary(s, checked)).toBe("Avoid for Papa · Caution for Amma");
+    expect(scanSummary(s, checked, t)).toBe(
+      "Avoid for Papa · Caution for Amma"
+    );
     expect(scanSeverity(s, checked)).toBe("red");
   });
 
   it("says 'both' when it's the same for the two people checked", () => {
     const s = scan({ [AMMA_ID]: "red", [PAPA_ID]: "red" });
-    expect(scanSummary(s, checkedVerdicts(s, family))).toBe("Avoid for both");
+    expect(scanSummary(s, checkedVerdicts(s, family), t)).toBe(
+      "Avoid for both"
+    );
   });
 
   it("is safe for everyone, or for the one person checked", () => {
     const s = scan({ [AMMA_ID]: "green", [PAPA_ID]: "green" });
-    expect(scanSummary(s, checkedVerdicts(s, family))).toBe(
+    expect(scanSummary(s, checkedVerdicts(s, family), t)).toBe(
       "Safe for everyone"
     );
-    expect(scanSummary(s, checkedVerdicts(s, [you, papa]))).toBe(
+    expect(scanSummary(s, checkedVerdicts(s, [you, papa]), t)).toBe(
       "Safe for Papa"
     );
   });
@@ -119,13 +126,13 @@ describe("scanSummary and scanSeverity", () => {
   it("falls back to the general verdict when nobody has conditions yet", () => {
     const s = scan({ [YOU_ID]: "yellow" }, "yellow");
     const checked = checkedVerdicts(s, [you]);
-    expect(scanSummary(s, checked)).toBe("Caution in general");
+    expect(scanSummary(s, checked, t)).toBe("Caution in general");
     expect(scanSeverity(s, checked)).toBe("yellow");
   });
 
   it("says when the product wasn't found", () => {
     const s = { ...scan({}), found: false, severity: null };
-    expect(scanSummary(s, [])).toBe("Not found");
+    expect(scanSummary(s, [], t)).toBe("Not found");
   });
 });
 
@@ -153,14 +160,14 @@ describe("timeAgo", () => {
     new Date(now.getTime() - minutes * 60_000).toISOString();
 
   it("counts minutes and hours today, then yesterday, then the date", () => {
-    expect(timeAgo(ago(0), now)).toBe("Just now");
-    expect(timeAgo(ago(5), now)).toBe("5 min ago");
-    expect(timeAgo(ago(180), now)).toBe("3 hr ago");
-    expect(timeAgo(new Date(2026, 9, 18, 20, 0).toISOString(), now)).toBe(
-      "Yesterday"
-    );
-    expect(timeAgo(new Date(2026, 9, 12, 9, 0).toISOString(), now)).toBe(
-      "12 Oct"
-    );
+    expect(timeAgo(ago(0), t, "en", now)).toBe("Just now");
+    expect(timeAgo(ago(5), t, "en", now)).toBe("5 min ago");
+    expect(timeAgo(ago(180), t, "en", now)).toBe("3 hr ago");
+    expect(
+      timeAgo(new Date(2026, 9, 18, 20, 0).toISOString(), t, "en", now)
+    ).toBe("Yesterday");
+    expect(
+      timeAgo(new Date(2026, 9, 12, 9, 0).toISOString(), t, "en", now)
+    ).toBe("12 Oct");
   });
 });

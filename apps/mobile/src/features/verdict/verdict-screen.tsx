@@ -40,6 +40,7 @@ import type {
 } from "@/features/verdict/verdict-screen.types";
 import { colors, fonts, radii, screenGutter, spacing } from "@/theme";
 import { closeScreen } from "@/navigation/close-screen";
+import { useTranslation } from "react-i18next";
 
 /** A product's (or label check's) verdict, for each person (design S2, S5, 2d). */
 export function Verdict({
@@ -48,12 +49,13 @@ export function Verdict({
   scannedFor,
   barcode,
 }: VerdictProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const [chosen, setChosen] = useState<string>();
   const [whyOpen, setWhyOpen] = useState(false);
   const selected = chosen ?? defaultSelection(result, scannedFor);
-  const view = verdictView(result, members, selected);
-  const options = personOptions(result, members);
+  const view = verdictView(result, members, selected, t);
+  const options = personOptions(result, members, t);
   const person = members.find((m) => m.id === selected);
   const decided = decidedParams(result, barcode, selected);
   const openDecided =
@@ -89,7 +91,7 @@ export function Verdict({
           />
           {openDecided && (
             <Button
-              title="Ingredients & nutrition"
+              title={t("verdict2.ingredients")}
               variant="link"
               onPress={openDecided}
               style={styles.detailsLink}
@@ -103,7 +105,7 @@ export function Verdict({
           // Not a catalog product: nothing to compare it with. Safe, it
           // gets places to buy below, like any product.
           <Button
-            title="Scan another"
+            title={t("verdict2.scanAnother")}
             onPress={() =>
               router.replace({
                 pathname: "/scan",
@@ -125,7 +127,7 @@ export function Verdict({
         explainer={whyOpen ? explainer : undefined}
         forWhom={
           person && person.relationship !== "self"
-            ? `For ${person.name} · ${healthChecks(person).join(", ")}`
+            ? `${t("verdict.forName", { name: person.name })} · ${healthChecks(person, t).join(", ")}`
             : undefined
         }
         onClose={() => setWhyOpen(false)}
@@ -136,6 +138,7 @@ export function Verdict({
 
 /** Product first, then the verdict and who it was checked for (design S2). */
 function Hero({ view, result, person, topInset, onInfo }: HeroProps) {
+  const { t } = useTranslation();
   const addFor = view.addConditionsFor;
   const { product } = result;
   const labelCheck = product.source === "label_check";
@@ -153,7 +156,7 @@ function Hero({ view, result, person, topInset, onInfo }: HeroProps) {
       <View style={styles.bar}>
         <IconButton
           icon="chevronLeft"
-          label="Back"
+          label={t("common.back")}
           onPress={closeScreen}
           style={styles.barButton}
         />
@@ -191,14 +194,14 @@ function Hero({ view, result, person, topInset, onInfo }: HeroProps) {
           </View>
           {product.verifying && (
             <Text variant="label" style={styles.verifying}>
-              Read by AI from the label
+              {t("decided.fromAi")}
             </Text>
           )}
           {labelCheck && (
             <View style={styles.fromLabel}>
               <Icon name="label" size={13} color={colors.brandText} />
               <Text variant="label" color="brand">
-                Checked from your label
+                {t("decided.fromLabel")}
               </Text>
             </View>
           )}
@@ -210,7 +213,9 @@ function Hero({ view, result, person, topInset, onInfo }: HeroProps) {
           // Nothing personal checked: the badge itself is the way to fix it.
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${view.badge}. Add their conditions`}
+            accessibilityLabel={t("verdict2.addTheirConditions", {
+              badge: view.badge,
+            })}
             onPress={() => openEdit(addFor)}
           >
             <SeverityBadge
@@ -228,7 +233,7 @@ function Hero({ view, result, person, topInset, onInfo }: HeroProps) {
               {person ? (
                 <Text variant="label" color="onBrand" maxFontSizeMultiplier={1}>
                   {person.relationship === "self"
-                    ? "Y"
+                    ? t("common.youInitial")
                     : person.name.charAt(0).toUpperCase()}
                 </Text>
               ) : (
@@ -241,7 +246,7 @@ function Hero({ view, result, person, topInset, onInfo }: HeroProps) {
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={onInfo ? "How we decided" : "How we decide"}
+            accessibilityLabel={onInfo ? t("decided.title") : t("decide.title")}
             onPress={onInfo ?? (() => router.push("/how-we-decide"))}
             hitSlop={7}
             style={styles.info}
@@ -258,6 +263,7 @@ function Hero({ view, result, person, topInset, onInfo }: HeroProps) {
 
 /** The main reason, below "See it for"; its only action is a link. */
 function ReasonCard({ view, hasWhy, onWhy }: ReasonCardProps) {
+  const { t } = useTranslation();
   return (
     <View style={styles.reason}>
       <Text variant="caption" style={styles.reasonLabel}>
@@ -274,7 +280,7 @@ function ReasonCard({ view, hasWhy, onWhy }: ReasonCardProps) {
       <Text style={styles.reasonLine}>{view.line}</Text>
       {hasWhy && (
         <Button
-          title="Why does this matter? →"
+          title={t("verdict2.whyMatters")}
           variant="link"
           onPress={onWhy}
         />
@@ -285,11 +291,14 @@ function ReasonCard({ view, hasWhy, onWhy }: ReasonCardProps) {
 
 /** The FSSAI veg (green dot) or non-veg (brown triangle) mark. */
 function VegMark({ veg }: VegMarkProps) {
+  const { t } = useTranslation();
   const color = veg === "veg" ? colors.veg : colors.nonVeg;
   return (
     <View
       accessible
-      accessibilityLabel={veg === "veg" ? "Vegetarian" : "Non-vegetarian"}
+      accessibilityLabel={
+        veg === "veg" ? t("verdict2.veg") : t("verdict2.nonVeg")
+      }
       style={[styles.veg, { borderColor: color }]}
     >
       <View
@@ -310,6 +319,7 @@ export const STORE_NAMES: Record<BuyLink["store"], string> = {
 
 /** Flagged: better options. Safe: where to buy, with the disclosure. */
 function Actions({ view, person, buyLinks, barcode }: ActionsProps) {
+  const { t } = useTranslation();
   if (view.flagged) {
     // Never where to buy something flagged; better options only when
     // there's a shelf to compare it on.
@@ -320,8 +330,8 @@ function Actions({ view, person, buyLinks, barcode }: ActionsProps) {
       <Button
         title={
           person && person.relationship !== "self"
-            ? `See better options for ${person.name}`
-            : "See better options"
+            ? t("verdict2.seeBetterFor", { name: person.name })
+            : t("verdict2.seeBetter")
         }
         onPress={() =>
           router.push({ pathname: "/better-options", params: { barcode } })
@@ -340,7 +350,7 @@ function Actions({ view, person, buyLinks, barcode }: ActionsProps) {
             key={link.store}
             title={
               i === 0
-                ? `Buy on ${STORE_NAMES[link.store]}`
+                ? t("verdict2.buyOn", { store: STORE_NAMES[link.store] })
                 : STORE_NAMES[link.store]
             }
             variant={i === 0 ? "primary" : "secondary"}
@@ -351,7 +361,7 @@ function Actions({ view, person, buyLinks, barcode }: ActionsProps) {
       </View>
       {buyLinks.some((link) => link.affiliate) && (
         <Text variant="caption" style={styles.centered}>
-          We may earn a small commission. It never changes a rating.
+          {t("verdict2.commission")}
         </Text>
       )}
     </>

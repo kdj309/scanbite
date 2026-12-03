@@ -1,3 +1,4 @@
+import type { Serving } from "@foodscanner/shared";
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 import { ALLERGEN_CODES, type DeclaredVeg } from "@foodscanner/shared";
 import { HydratedDocument, SchemaTypes, Types } from "mongoose";
@@ -9,8 +10,13 @@ export type IngredientStatus = "resolved" | "unresolved";
  * originates from OFF — it's a committed snapshot curated before launch
  * (see admin/seed-common-products.ts), not a live, completeness-tag-scored
  * API fetch. Keeping it separate preserves accurate provenance.
+ *
+ * "off_photo" is OFF's label photos read by our own label reader
+ * (admin/import-off-photos.ts): an AI read like a user's photos, so shown
+ * the same way, but sent by no one.
  */
-export type ProductVersionSource = "off" | "user_submission" | "manual_seed";
+export type ProductVersionSource =
+  "off" | "user_submission" | "manual_seed" | "off_photo";
 export type ProductVersionStatus = "live" | "pending" | "superseded";
 
 @Schema({ _id: false })
@@ -54,6 +60,10 @@ export class ProductVersion {
   @Prop({ type: Object, default: {} })
   nutrition!: Record<string, number | string | null>;
 
+  /** The serving the label states, for values per serving (design 12b). */
+  @Prop({ type: Object, default: null })
+  serving!: Serving | null;
+
   @Prop({ type: Number })
   nova_group?: number;
 
@@ -63,7 +73,10 @@ export class ProductVersion {
   @Prop({ min: 0, max: 1 })
   extraction_confidence?: number;
 
-  @Prop({ required: true, enum: ["off", "user_submission", "manual_seed"] })
+  @Prop({
+    required: true,
+    enum: ["off", "user_submission", "manual_seed", "off_photo"],
+  })
   source!: ProductVersionSource;
 
   @Prop({ required: true, enum: ["live", "pending", "superseded"] })
@@ -97,7 +110,8 @@ export class ProductVersion {
   @Prop({ type: SchemaTypes.ObjectId, ref: "User", default: null })
   submitted_by!: Types.ObjectId | null;
 
-  /** user_submission only: when a different user's photos matched it. */
+  /** Photo reads only: when someone else's photos matched it (anyone's,
+   *  for an off_photo read). */
   @Prop({ type: Date, default: null })
   confirmed_at!: Date | null;
 

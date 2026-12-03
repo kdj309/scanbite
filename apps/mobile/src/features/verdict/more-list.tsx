@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Icon, Text, toneColors, VERDICT_MARKS } from "@/components";
@@ -21,6 +22,7 @@ function look(tone: MoreItem["tone"]) {
  * together. Starts open when it's short (design S2).
  */
 export function MoreList({ more }: MoreListProps) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(more.items.length <= 3);
   if (more.items.length === 0) {
     return null;
@@ -38,7 +40,7 @@ export function MoreList({ more }: MoreListProps) {
         </Text>
         <View style={styles.action}>
           <Text variant="label" color="brand">
-            {open ? "Hide" : "See all"}
+            {open ? t("verdict2.hide") : t("verdict2.seeAll")}
           </Text>
           <View style={open && styles.up}>
             <Icon name="chevronDown" size={16} color={colors.brandText} />

@@ -5,15 +5,17 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, Text } from "@/components";
 import { colors, minTouchTarget, radii, shadows, spacing } from "@/theme";
 import type { TabMeta } from "./navigation.types";
+import { useTranslation } from "react-i18next";
 
 /** Each tab route's label and icon, by route name. */
 const TABS: Record<string, TabMeta> = {
-  index: { label: "Home", icon: "home" },
-  family: { label: "Family", icon: "family" },
+  index: { label: "home", icon: "home" },
+  family: { label: "family", icon: "family" },
 };
 
 /** Home · [Scan] · Family (design S1): scanning sits in the middle. */
 export function TabBar({ state, navigation }: BottomTabBarProps) {
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const tabs = state.routes.map((route, index) => {
     const focused = state.index === index;
@@ -23,7 +25,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
       <Pressable
         key={route.key}
         accessibilityRole="tab"
-        accessibilityLabel={label}
+        accessibilityLabel={t(`tabs.${label}`)}
         accessibilityState={{ selected: focused }}
         onPress={() => {
           const event = navigation.emit({
@@ -39,7 +41,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
       >
         <Icon name={icon} size={22} color={color} />
         <Text variant="label" style={{ color }}>
-          {label}
+          {t(`tabs.${label}`)}
         </Text>
       </Pressable>
     );
@@ -55,7 +57,7 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
       <View style={styles.slot}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Scan a product"
+          accessibilityLabel={t("tabs.scan")}
           onPress={() => router.push("/scan")}
           style={({ pressed }) => [styles.scan, pressed && styles.scanPressed]}
         >

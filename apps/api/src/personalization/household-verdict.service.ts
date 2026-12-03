@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { ProductFoundResponse } from "@foodscanner/shared";
+import type { AppLanguage, ProductFoundResponse } from "@foodscanner/shared";
 import type { ProductVersionDocument } from "../database/schemas/product-version.schema";
 import { HouseholdService } from "../household/household.service";
 import type { LabelFacts } from "../database/schemas/submission.schema";
@@ -29,7 +29,8 @@ export class HouseholdVerdictService {
 
   async forVersion(
     version: ProductVersionDocument,
-    userId: string
+    userId: string,
+    language: AppLanguage
   ): Promise<HouseholdProductVerdict> {
     const [objective, { members }, rules] = await Promise.all([
       this.scoring.getCachedObjectiveVerdict(version),
@@ -40,7 +41,10 @@ export class HouseholdVerdictService {
       response: {
         found: true,
         product: this.summaries.summarize(version),
-        ...householdVerdict(productContext(version, objective, rules), members),
+        ...householdVerdict(
+          productContext(version, objective, rules, language),
+          members
+        ),
         ...coverage(objective),
         ...whatWasRead(version),
       },
@@ -52,7 +56,8 @@ export class HouseholdVerdictService {
   async forLabelCheck(
     labelCheckId: string,
     label: LabelFacts,
-    userId: string
+    userId: string,
+    language: AppLanguage
   ): Promise<HouseholdProductVerdict> {
     const [objective, { members }, rules] = await Promise.all([
       this.scoring.objectiveVerdictForLabel(label),
@@ -62,7 +67,8 @@ export class HouseholdVerdictService {
     const context = productContext(
       { ingredients: label.ingredients, declared_allergens: null },
       objective,
-      rules
+      rules,
+      language
     );
     return {
       response: {
@@ -81,6 +87,7 @@ function whatWasRead(label: ReadLabel) {
   return {
     ingredients: label.ingredients.map((ingredient) => ingredient.raw),
     nutrition: label.nutrition,
+    serving: label.serving ?? null,
   };
 }
 

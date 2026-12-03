@@ -8,9 +8,11 @@ import { UnreadLabel } from "@/features/verdict/unread-label";
 import { Verdict } from "@/features/verdict/verdict-screen";
 import { screenGutter, spacing } from "@/theme";
 import type { LabelCheckParams } from "@/features/verdict/verdict.types";
+import { useTranslation } from "react-i18next";
 
 /** A pack with no barcode, checked from its label for the family (design 2d). */
 export default function LabelCheck() {
+  const { t } = useTranslation();
   const { id, for: scannedFor } = useLocalSearchParams<LabelCheckParams>();
   const check = useLabelCheck(id);
   const household = useHousehold();
@@ -23,7 +25,7 @@ export default function LabelCheck() {
       <View style={styles.center}>
         <Text>Can’t load this label check right now.</Text>
         <Button
-          title="Try again"
+          title={t("common.tryAgain")}
           variant="secondary"
           onPress={() => void check.refetch()}
         />
@@ -34,7 +36,12 @@ export default function LabelCheck() {
   }
   if (!check.data.product.has_ingredients) {
     return (
-      <UnreadLabel barcode={null} result={check.data} scannedFor={scannedFor} />
+      <UnreadLabel
+        barcode={null}
+        labelCheckId={id}
+        result={check.data}
+        scannedFor={scannedFor}
+      />
     );
   }
   return (

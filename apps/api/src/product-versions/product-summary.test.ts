@@ -90,6 +90,28 @@ describe("confirmsVersion", () => {
   });
 });
 
+describe("an OFF photo read", () => {
+  const offPhoto = {
+    ...aiVersion,
+    source: "off_photo" as const,
+    submitted_by: null,
+  };
+
+  it("shows as a photo read, not yet confirmed", () => {
+    const summary = productSummary(offPhoto);
+    assert.equal(summary.source, "ai_photos");
+    assert.equal(summary.verifying, true);
+  });
+
+  it("is confirmed by anyone's matching photos, once", () => {
+    assert.equal(confirmsVersion(offPhoto, someoneElse), true);
+    assert.equal(
+      confirmsVersion({ ...offPhoto, confirmed_at: new Date() }, someoneElse),
+      false
+    );
+  });
+});
+
 describe("productSummary veg badge", () => {
   it("shows the pack's FSSAI symbol", () => {
     assert.equal(

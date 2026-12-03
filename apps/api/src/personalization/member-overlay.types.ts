@@ -1,6 +1,5 @@
-/** How a nutrition fact is named in a check, in reason text, and its unit. */
+/** Which words name a nutrition fact (locale facts.*), and its unit. */
 export type NutritionFact = {
-  topic: string;
-  inText: string;
+  words: "sugar" | "salt" | "additives" | "processing";
   unit?: "g" | "mg";
 };

@@ -75,13 +75,14 @@ export class SubmissionsController {
       null,
       user.userId,
       files,
-      forMember ? (forMember.id as string) : null
+      forMember ? (forMember.id as string) : null,
+      query.replaces ?? null
     );
   }
 
   @Get("label-checks/:id")
   getLabelCheck(@CurrentUser() user: RequestUser, @Param("id") id: string) {
-    return this.labelChecks.verdict(id, user.userId);
+    return this.labelChecks.verdict(id, user.userId, user.language);
   }
 
   @Get("submissions/:id")

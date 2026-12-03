@@ -1,18 +1,26 @@
-import { HEALTH_CONDITION_SHORT_LABELS } from "@foodscanner/shared";
 import { router } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Bitey, Button, Card, Chip, Confetti, Text } from "@/components";
+import { useMe } from "@/features/consent/api";
 import { useHousehold } from "@/features/household/api";
 import { MemberAvatar } from "@/features/household/member-avatar";
 import { hasDetails, listName } from "@/features/household/members";
 import { colors, radii, screenGutter, spacing } from "@/theme";
 import type { MemberRowProps } from "@/features/onboarding/onboarding.types";
+import { useTranslation } from "react-i18next";
 
 /** The family that was just set up. */
 export default function Done() {
+  const { t } = useTranslation();
   const household = useHousehold();
+  const me = useMe();
+  // Offer to back the family up (design 11) unless known to be signed in
+  // (still loading counts as not). Android only until iPhone is set up.
+  const provider = me.data?.user.auth_provider;
+  const signedIn = provider === "google" || provider === "apple";
+  const next = Platform.OS === "android" && !signedIn ? "/sign-in" : "/";
   const members = (household.data?.members ?? []).filter(hasDetails);
   const tracked = members.reduce(
     (sum, member) => sum + member.conditions.length,
@@ -28,10 +36,10 @@ export default function Done() {
           <Bitey size={130} motion="jump" />
           <View style={styles.heading}>
             <Text variant="display" style={styles.title}>
-              Your family is ready!
+              {t("setup.done.title")}
             </Text>
             <Text color="secondary" style={styles.centered}>
-              Every scan now shows a verdict for each person.
+              {t("setup.done.body")}
             </Text>
           </View>
           {members.length > 0 && (
@@ -49,16 +57,14 @@ export default function Done() {
             <View style={styles.tracked}>
               <Star />
               <Text variant="title">
-                {tracked === 1
-                  ? "1 condition tracked across your family"
-                  : `${tracked} conditions tracked across your family`}
+                {t("setup.done.tracked", { count: tracked })}
               </Text>
             </View>
           )}
         </ScrollView>
         <Button
-          title="Start scanning"
-          onPress={() => router.replace("/")}
+          title={t("setup.done.start")}
+          onPress={() => router.replace(next)}
           style={styles.start}
         />
       </SafeAreaView>
@@ -67,7 +73,8 @@ export default function Done() {
 }
 
 function MemberRow({ member, last }: MemberRowProps) {
-  const name = listName(member);
+  const { t } = useTranslation();
+  const name = listName(member, t);
   return (
     <View style={[styles.row, !last && styles.divider]}>
       <MemberAvatar member={member} />
@@ -78,7 +85,7 @@ function MemberRow({ member, last }: MemberRowProps) {
         {member.conditions.length > 0 && (
           <View style={styles.chips}>
             {member.conditions.map((code) => (
-              <Chip key={code} label={HEALTH_CONDITION_SHORT_LABELS[code]} />
+              <Chip key={code} label={t(`conditions.${code}.short`)} />
             ))}
           </View>
         )}

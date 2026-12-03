@@ -66,7 +66,8 @@ export class AlternativesService {
       productContext(
         version,
         await this.scoring.getCachedObjectiveVerdict(version, ruleSet),
-        rules
+        rules,
+        user.language
       );
     const originalContext = await context(original);
 

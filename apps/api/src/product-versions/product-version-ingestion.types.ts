@@ -1,3 +1,4 @@
+import type { Serving } from "@foodscanner/shared";
 import type { DeclaredVeg } from "@foodscanner/shared";
 import type { Types } from "mongoose";
 import type { DeclaredAllergens } from "../allergens/allergen-evidence";
@@ -19,6 +20,7 @@ export type PendingVersionInput = {
   source: ProductVersionSource;
   image_url?: string | null;
   quantity?: string | null;
+  serving?: Serving | null;
   declared_allergens?: DeclaredAllergens | null;
   declared_veg?: DeclaredVeg | null;
   submitted_by?: Types.ObjectId;

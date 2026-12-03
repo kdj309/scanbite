@@ -5,7 +5,10 @@ import {
 } from "@foodscanner/shared";
 import { useQuery } from "@tanstack/react-query";
 import { File } from "expo-file-system";
-import { api } from "@/api/client";
+import { api, ApiError } from "@/api/client";
+
+/** Statuses meaning a submission isn't there for this account any more. */
+export const GONE: readonly number[] = [403, 404];
 
 /**
  * Sends the label photos (or video frames) for a product we don't know,
@@ -15,7 +18,9 @@ export function uploadLabel(
   barcode: string | null,
   photoUris: readonly string[],
   /** A label check's "Scan for" person; omitted = everyone. */
-  memberId?: string
+  memberId?: string,
+  /** A label check taken again: the one it replaces once read. */
+  replaces?: string
 ) {
   const body = new FormData();
   for (const uri of photoUris) {
@@ -23,12 +28,14 @@ export function uploadLabel(
     // name and type come from the saved .jpg.
     body.append("photos", new File(uri));
   }
+  const query = new URLSearchParams({
+    ...(memberId && { member_id: memberId }),
+    ...(replaces && { replaces }),
+  }).toString();
   return api(
     barcode !== null
       ? `/products/${barcode}/submissions`
-      : memberId
-        ? `/label-checks?member_id=${memberId}`
-        : "/label-checks",
+      : `/label-checks${query ? `?${query}` : ""}`,
     createSubmissionResponseSchema,
     { method: "POST", body }
   );
@@ -40,10 +47,20 @@ export function useSubmission(submissionId: string) {
     queryKey: ["submission", submissionId],
     queryFn: () =>
       api(`/submissions/${submissionId}`, submissionStatusResponseSchema),
-    refetchInterval: (query) =>
-      query.state.data === undefined || query.state.data.status === "processing"
-        ? 3000
-        : false,
+    refetchInterval: ({ state }) => {
+      // Gone (or not this account's): stop. The outbox marks it failed.
+      if (
+        state.error instanceof ApiError &&
+        GONE.includes(state.error.status)
+      ) {
+        return false;
+      }
+      if (state.data !== undefined && state.data.status !== "processing") {
+        return false;
+      }
+      // A dropped connection or a server hiccup: keep asking, less often.
+      return state.status === "error" ? 10_000 : 3000;
+    },
   });
 }
 

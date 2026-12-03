@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import {
   LABEL_NUTRIENTS,
   NUTRIENT_KEYS,
@@ -6,6 +7,7 @@ import {
   type Nutrition,
   type ProductFoundResponse,
   type ProductSummary,
+  type Serving,
   type Verdict,
 } from "@foodscanner/shared";
 import { ALL } from "./view";
@@ -21,14 +23,17 @@ import type {
 } from "./decided.types";
 
 /** How we decided (design 12a): where the product's facts came from. */
-export function sourceLine(source: ProductSummary["source"]): string {
+export function sourceLine(
+  source: ProductSummary["source"],
+  t: TFunction
+): string {
   switch (source) {
     case "ai_photos":
-      return "Read by AI from the label";
+      return t("decided.fromAi");
     case "label_check":
-      return "Checked from your label";
+      return t("decided.fromLabel");
     default:
-      return "From Open Food Facts";
+      return t("decided.fromOff");
   }
 }
 
@@ -37,24 +42,24 @@ export function sourceLine(source: ProductSummary["source"]): string {
  * LABEL_NUTRIENTS, the same list the API reads labels with.
  */
 const NUTRIENT_LABELS: Record<NutrientKey, NutrientLabel> = {
-  energy_kcal: { name: "Energy" },
-  protein: { name: "Protein" },
-  carbohydrate: { name: "Carbohydrate" },
-  sugar: { name: "Sugar", sub: true },
-  added_sugar: { name: "Added sugar", sub: true },
-  total_fat: { name: "Fat" },
-  saturated_fat: { name: "Saturated fat", sub: true },
-  trans_fat: { name: "Trans fat", sub: true },
-  cholesterol: { name: "Cholesterol" },
-  sodium: { name: "Sodium" },
+  energy_kcal: {},
+  protein: {},
+  carbohydrate: {},
+  sugar: { sub: true },
+  added_sugar: { sub: true },
+  total_fat: {},
+  saturated_fat: { sub: true },
+  trans_fat: { sub: true },
+  cholesterol: {},
+  sodium: {},
 };
 
 /** The four numbers shown as tiles. */
 const TILES: readonly TileSpec[] = [
-  { key: "sugar", name: "Sugar", unitShown: true },
-  { key: "sodium", name: "Sodium", unitShown: true },
-  { key: "total_fat", name: "Fat", unitShown: true },
-  { key: "energy_kcal", name: "Energy", unitShown: false },
+  { key: "sugar", unitShown: true },
+  { key: "sodium", unitShown: true },
+  { key: "total_fat", unitShown: true },
+  { key: "energy_kcal", unitShown: false },
 ];
 
 /** "100 g" or "100 ml", whichever the label used. */
@@ -63,6 +68,40 @@ export function basis(nutrition: Nutrition): string {
   const perGram = keys.some((key) => key.endsWith("_per_100g"));
   const perMl = keys.some((key) => key.endsWith("_per_100ml"));
   return perMl && !perGram ? "100 ml" : "100 g";
+}
+
+/**
+ * The label's serving, when values per 100 of the same unit can be shown
+ * per serving too (design 12b): grams for per 100 g, ml for per 100 ml.
+ */
+export function servingFor(
+  nutrition: Nutrition,
+  serving: Serving | null | undefined
+): Serving | undefined {
+  const numbers = Object.values(nutrition).some((v) => typeof v === "number");
+  return serving && numbers && basis(nutrition) === `100 ${serving.unit}`
+    ? serving
+    : undefined;
+}
+
+/** "40 g". */
+export function servingText(serving: Serving): string {
+  return `${serving.amount} ${serving.unit}`;
+}
+
+/**
+ * A per-100 value in one serving: 28.25 g per 100 g -> 11.3 g in 40 g. Only
+ * a value on the serving's own basis: per 100 ml can't scale by grams.
+ */
+function inServing(
+  nutrition: Nutrition,
+  key: NutrientKey,
+  serving: Serving | undefined
+): number | undefined {
+  const value = serving && nutrition[`${key}_per_100${serving.unit}`];
+  if (!serving || typeof value !== "number") return undefined;
+  const amount = (value * serving.amount) / 100;
+  return amount >= 100 ? Math.round(amount) : Math.round(amount * 10) / 10;
 }
 
 /** The label's value for a nutrient, or undefined when it didn't give one. */
@@ -140,16 +179,22 @@ export function decidedFor(
 /** Every nutrient the label gave, in label order. */
 export function nutritionRows(
   nutrition: Nutrition,
-  flagged: FlaggedNutrients
+  flagged: FlaggedNutrients,
+  t: TFunction,
+  serving?: Serving
 ): NutritionRow[] {
   const rows: NutritionRow[] = [];
   for (const key of NUTRIENT_KEYS) {
     const value = readValue(nutrition, key);
     if (value === undefined) continue;
-    const { name, sub } = NUTRIENT_LABELS[key];
+    const { sub } = NUTRIENT_LABELS[key];
+    const perServing = inServing(nutrition, key, serving);
     rows.push({
-      name,
+      name: t(`nutrients.${key}`),
       value: format(value, LABEL_NUTRIENTS[key]),
+      ...(perServing !== undefined && {
+        perServing: format(perServing, LABEL_NUTRIENTS[key]),
+      }),
       sub: sub === true,
       tone: flagged.get(key),
     });
@@ -158,15 +203,26 @@ export function nutritionRows(
 }
 
 /** The four key numbers; one the label didn't give shows a dash. */
-export function tiles(nutrition: Nutrition, flagged: FlaggedNutrients): Tile[] {
-  return TILES.map(({ key, name, unitShown }) => ({
-    name,
-    value: tileValue(
-      readValue(nutrition, key),
-      unitShown ? LABEL_NUTRIENTS[key] : ""
-    ),
-    tone: flagged.get(key),
-  }));
+export function tiles(
+  nutrition: Nutrition,
+  flagged: FlaggedNutrients,
+  t: TFunction,
+  serving?: Serving
+): Tile[] {
+  return TILES.map(({ key, unitShown }) => {
+    const unit = unitShown ? LABEL_NUTRIENTS[key] : "";
+    const perServing = inServing(nutrition, key, serving);
+    return {
+      name: t(`nutrients.${key}`),
+      value: tileValue(readValue(nutrition, key), unit),
+      ...(perServing !== undefined && {
+        perServing: t("decided.perServingTile", {
+          value: tileValue(perServing, unit),
+        }),
+      }),
+      tone: flagged.get(key),
+    };
+  });
 }
 
 /** "3 g", or the number alone with no unit, or a dash when it's missing. */

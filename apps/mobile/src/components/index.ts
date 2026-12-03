@@ -18,12 +18,7 @@ export {
   SeverityBadge,
   type SeverityBadgeProps,
 } from "./molecules/severity-badge";
-export {
-  SEVERITY_WORDS,
-  toneColors,
-  VERDICT_MARKS,
-  type VerdictTone,
-} from "./verdict-tone";
+export { toneColors, VERDICT_MARKS, type VerdictTone } from "./verdict-tone";
 export {
   SpeechBubble,
   type SpeechBubbleProps,

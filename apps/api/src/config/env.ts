@@ -82,7 +82,10 @@ const baseEnvSchema = z.object({
   // but required together when VISION_PROVIDER=tiered — enforced below.
   OPENROUTER_API_KEY: z.string().min(1).optional(),
   ANTHROPIC_API_KEY: z.string().min(1).optional(),
-  GEMINI_OPENROUTER_MODEL: z.string().min(1).default("google/gemini-2.5-flash"),
+  GEMINI_OPENROUTER_MODEL: z
+    .string()
+    .min(1)
+    .default("google/gemini-3.5-flash-lite"),
   // Amazon Associates India tag for buy links (e.g. "scanbite-21"). Empty =
   // plain Amazon links, no commission. Never put a made-up value here: it
   // could be someone else's real tag.

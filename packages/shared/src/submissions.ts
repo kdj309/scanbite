@@ -21,6 +21,9 @@ export type SubmissionStatusResponse = z.infer<
 // omitted = everyone. Its Recent scans entry is recorded for them once read.
 export const createLabelCheckQuerySchema = z.object({
   member_id: objectIdSchema.optional(),
+  // "Scan the label again" on a check that couldn't be read (design 2c):
+  // the check this one replaces, removed once this one is read.
+  replaces: objectIdSchema.optional(),
 });
 export type CreateLabelCheckQuery = z.infer<typeof createLabelCheckQuerySchema>;
 

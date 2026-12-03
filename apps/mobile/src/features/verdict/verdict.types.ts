@@ -18,6 +18,8 @@ export interface PersonSwitcherProps {
 export interface UnreadLabelProps {
   /** null = a label check (a pack with no barcode, design 2d). */
   barcode: string | null;
+  /** A label check's own id: taking it again replaces it. */
+  labelCheckId?: string;
   result: ProductFoundResponse;
   scannedFor: string | undefined;
 }

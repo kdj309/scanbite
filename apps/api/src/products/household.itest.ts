@@ -114,6 +114,7 @@ describe("household verdicts (integration)", () => {
             nutrition: { sugar_per_100g: 30 },
             image_url: "https://images.openfoodfacts.org/front.jpg",
             quantity: "100 g",
+            serving: { amount: 25, unit: "g" },
             declared_allergens: { contains: ["gluten"], may_contain: [] },
             declared_veg: "veg",
           }
@@ -195,6 +196,7 @@ describe("household verdicts (integration)", () => {
       user: {
         userId: userId.toHexString(),
         defaultMemberId: you.id,
+        language: "en",
       } as RequestUser,
       ids: {
         you: you.id as string,
@@ -537,7 +539,10 @@ describe("household verdicts (integration)", () => {
         relationship: "self",
         conditions: [],
       });
-      const user = { userId: userId.toHexString() } as RequestUser;
+      const user = {
+        userId: userId.toHexString(),
+        language: "en",
+      } as RequestUser;
       // Another shelf of its own: Dals, nuts & dry fruit.
       const sweet = await liveProduct(
         { sugar_per_100g: 30 },
@@ -765,7 +770,10 @@ describe("household verdicts (integration)", () => {
         relationship: "self",
         conditions: [],
       });
-      const user = { userId: userId.toHexString() } as RequestUser;
+      const user = {
+        userId: userId.toHexString(),
+        language: "en",
+      } as RequestUser;
       const category = newCategory();
       await liveProduct({ sugar_per_100g: 30 }, { category });
 
@@ -775,6 +783,67 @@ describe("household verdicts (integration)", () => {
         severity: "red",
         member_id: null,
       });
+    });
+  });
+
+  describe("search from Home (design 1e)", () => {
+    it("finds live products by name or brand, best match first, with barcodes", async () => {
+      // A made-up word, so other tests' products never match.
+      const crunch = await liveProduct(
+        {},
+        { name: "Choco Zorbit Cream", brand: "Kwik" }
+      );
+      const first = await liveProduct(
+        {},
+        { name: "Zorbit Classic", brand: "Kwik" }
+      );
+      const byBrand = await liveProduct(
+        {},
+        { name: "Rusk", brand: "Zorbit Foods" }
+      );
+      await versions.create({
+        product_id: new Types.ObjectId(),
+        barcode: "8910000999999",
+        name: "Zorbit Draft",
+        brand: "Kwik",
+        category: "snacks",
+        source: "manual_seed",
+        status: "pending",
+        nutrition: {},
+      });
+
+      const { items } = await products.search("zorbit");
+
+      assert.deepEqual(
+        items.map((i) => i.barcode),
+        [first, crunch, byBrand]
+      );
+      assert.equal(items[0].name, "Zorbit Classic");
+      assert.equal(items[0].brand, "Kwik");
+    });
+
+    it("leaves out products whose barcode the product screen can't open", async () => {
+      await versions.create({
+        product_id: new Types.ObjectId(),
+        barcode: "12345",
+        name: "Quorbel Snack",
+        brand: "Kwik",
+        category: "snacks",
+        source: "off",
+        status: "live",
+        nutrition: {},
+      });
+      const ok = await liveProduct({}, { name: "Quorbel Crisps" });
+      const { items } = await products.search("quorbel");
+      assert.deepEqual(
+        items.map((i) => i.barcode),
+        [ok]
+      );
+    });
+
+    it("treats the query as text, not a pattern", async () => {
+      const { items } = await products.search("(.*");
+      assert.deepEqual(items, []);
     });
   });
 
@@ -870,6 +939,7 @@ describe("household verdicts (integration)", () => {
         ]
       );
       assert.equal(result.product.veg, "veg");
+      assert.deepEqual(result.serving, { amount: 25, unit: "g" });
       const scan = await recorded(user, scan_id);
       assert.deepEqual([scan.found, scan.severity], [true, "red"]);
     });
@@ -920,7 +990,7 @@ describe("household verdicts (integration)", () => {
     it("checks a label for the family, like a product but never in the catalog", async () => {
       const { user, ids } = await newHousehold();
       const id = await readLabelCheck(user.userId, { sugar_per_100g: 38 });
-      const result = await labelChecks.verdict(id, user.userId);
+      const result = await labelChecks.verdict(id, user.userId, "en");
       const papa = result.members.find((m) => m.member_id === ids.papa);
       assert.equal(papa?.verdict.severity, "red");
       assert.equal(
@@ -946,14 +1016,17 @@ describe("household verdicts (integration)", () => {
       const { user } = await newHousehold();
       const { user: other } = await newHousehold();
       const id = await readLabelCheck(user.userId, {});
-      await assert.rejects(labelChecks.verdict(id, other.userId), /not found/);
+      await assert.rejects(
+        labelChecks.verdict(id, other.userId, "en"),
+        /not found/
+      );
       const reading = await readLabelCheck(user.userId, {}, "processing");
       await assert.rejects(
-        labelChecks.verdict(reading, user.userId),
+        labelChecks.verdict(reading, user.userId, "en"),
         /not found/
       );
       await assert.rejects(
-        labelChecks.verdict("not-an-id", user.userId),
+        labelChecks.verdict("not-an-id", user.userId, "en"),
         /not found/
       );
     });

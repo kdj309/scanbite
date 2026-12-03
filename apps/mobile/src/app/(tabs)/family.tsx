@@ -1,9 +1,9 @@
 import {
-  HEALTH_CONDITION_SHORT_LABELS,
   MAX_HOUSEHOLD_MEMBERS,
   type HouseholdMember,
 } from "@foodscanner/shared";
 import { router } from "expo-router";
+import type { TFunction } from "i18next";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Circle } from "react-native-svg";
@@ -18,6 +18,7 @@ import {
   Text,
 } from "@/components";
 import { useHousehold } from "@/features/household/api";
+import { LanguageRow } from "@/features/language/language-row";
 import { editLabel, openEdit } from "@/features/household/edit-link";
 import { HouseholdLoading } from "@/features/household/household-loading";
 import { MemberAvatar } from "@/features/household/member-avatar";
@@ -28,9 +29,11 @@ import type {
   MemberCardProps,
   ProgressRingProps,
 } from "@/features/household/household.types";
+import { useTranslation } from "react-i18next";
 
 /** Everyone in the family, each with an edit button (design 8). */
 export default function Family() {
+  const { t } = useTranslation();
   const household = useHousehold();
   const members = household.data?.members;
   if (members === undefined) {
@@ -46,10 +49,10 @@ export default function Family() {
           <ProgressRing done={progress.done} total={progress.total} />
           <View style={styles.headerText}>
             <Text variant="h1" color="onBrand">
-              Your family
+              {t("family.title")}
             </Text>
             <Text variant="bodyStrong" color="onBrand">
-              {progressMessage(progress.next)}
+              {progressMessage(progress.next, t)}
             </Text>
           </View>
         </SafeAreaView>
@@ -60,7 +63,7 @@ export default function Family() {
         ))}
         {members.length < MAX_HOUSEHOLD_MEMBERS ? (
           <Button
-            title="Add family member"
+            title={t("family.add")}
             variant="secondary"
             icon="plus"
             onPress={() => router.push("/family/add")}
@@ -68,45 +71,50 @@ export default function Family() {
         ) : (
           <FamilyFull />
         )}
+        <LanguageRow />
         <LinkRow
           icon="lock"
-          label="Privacy & data"
+          label={t("family.privacy")}
           onPress={() => router.push("/privacy")}
         />
         <Text variant="caption" style={styles.centered}>
-          Conditions stay on your account. We never share them.
+          {t("family.stayOnAccount")}
         </Text>
       </ScrollView>
     </View>
   );
 }
 
-function progressMessage(next: HouseholdMember | undefined): string {
+function progressMessage(
+  next: HouseholdMember | undefined,
+  t: TFunction
+): string {
   if (!next) {
-    return "Every scan is checked for everyone.";
+    return t("family.allChecked");
   }
   return next.relationship === "self"
-    ? "Add your own conditions to finish your family profile."
-    : `Add ${next.name}'s conditions to finish your family profile.`;
+    ? t("family.finishSelf")
+    : t("family.finishOther", { name: next.name });
 }
 
 function MemberCard({ member }: MemberCardProps) {
+  const { t } = useTranslation();
   return (
     <Card style={styles.card}>
       <MemberAvatar member={member} size={48} />
       <View style={styles.cardText}>
-        <Text variant="h2">{listName(member)}</Text>
+        <Text variant="h2">{listName(member, t)}</Text>
         <View style={styles.chips}>
           {member.conditions.map((code) => (
-            <Chip key={code} label={HEALTH_CONDITION_SHORT_LABELS[code]} />
+            <Chip key={code} label={t(`conditions.${code}.short`)} />
           ))}
           {/* Allergies get no chips (too many); conditions can still be added. */}
           {member.conditions.length === 0 && (
             <AddConditionsChip
               label={
                 member.relationship === "self"
-                  ? "Add your conditions"
-                  : `Add conditions for ${member.name}`
+                  ? t("family.addYours")
+                  : t("family.addFor", { name: member.name })
               }
               onPress={() => openEdit(member)}
             />
@@ -115,7 +123,7 @@ function MemberCard({ member }: MemberCardProps) {
       </View>
       <IconButton
         icon="pencil"
-        label={editLabel(member)}
+        label={editLabel(member, t)}
         color={colors.brandText}
         onPress={() => openEdit(member)}
       />
@@ -125,18 +133,20 @@ function MemberCard({ member }: MemberCardProps) {
 
 /** Takes the place of "Add family member" at the limit (design 8b). */
 function FamilyFull() {
+  const { t } = useTranslation();
   return (
     <View accessible style={styles.full}>
       <Text variant="title" color="secondary">
-        Family is full · {MAX_HOUSEHOLD_MEMBERS} people max
+        {t("family.full", { count: MAX_HOUSEHOLD_MEMBERS })}
       </Text>
-      <Text variant="caption">Remove someone to add another.</Text>
+      <Text variant="caption">{t("family.removeToAdd")}</Text>
     </View>
   );
 }
 
 /** Dashed, so it reads as "nothing here yet — tap to add". */
 function AddConditionsChip({ label, onPress }: AddConditionsChipProps) {
+  const { t } = useTranslation();
   return (
     <Pressable
       accessibilityRole="button"
@@ -147,7 +157,7 @@ function AddConditionsChip({ label, onPress }: AddConditionsChipProps) {
     >
       <Icon name="plus" size={14} color={colors.brandText} />
       <Text variant="label" color="brand">
-        Add conditions
+        {t("family.addConditions")}
       </Text>
     </Pressable>
   );
@@ -155,13 +165,14 @@ function AddConditionsChip({ label, onPress }: AddConditionsChipProps) {
 
 /** "2/3": people scans are personal for, out of everyone. */
 function ProgressRing({ done, total }: ProgressRingProps) {
+  const { t } = useTranslation();
   const radius = 36;
   const length = 2 * Math.PI * radius;
   const filled = total === 0 ? 0 : (done / total) * length;
   return (
     <View
       accessible
-      accessibilityLabel={`${done} of ${total} set up`}
+      accessibilityLabel={t("family.setUpCount", { done, total })}
       style={styles.ring}
     >
       <Svg width={84} height={84} viewBox="0 0 84 84">
