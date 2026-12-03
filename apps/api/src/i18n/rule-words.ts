@@ -100,7 +100,7 @@ const KN: RuleWords = {
     "ಭಾರತದ ಹೆಚ್ಚು-ಉಪ್ಪು ಮಟ್ಟಕ್ಕಿಂತ (ICMR) ಮೇಲೆ: ಕಿಡ್ನಿ ಕಾಯಿಲೆಯಲ್ಲಿ ಸೂಕ್ತವಲ್ಲ",
 };
 
-const RULE_WORDS: Record<Exclude<AppLanguage, "en">, RuleWords> = {
+export const RULE_WORDS: Record<Exclude<AppLanguage, "en">, RuleWords> = {
   hi: HI,
   kn: KN,
 };
