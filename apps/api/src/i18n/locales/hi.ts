@@ -3,7 +3,7 @@ import type { Translations } from "../i18n.types";
 /** AI-drafted; a native speaker reviews it before launch. */
 export const hi: Translations = {
   and: "और",
-  flagged: "चिंता",
+  flagged: "ध्यान देने लायक",
   notChecked: "{{topic}} जाँचा नहीं गया",
   couldntCheck: "{{fact}} जाँच नहीं पाए",
   couldntCheckFor: "{{conditions}} के लिए {{fact}} जाँच नहीं पाए",
@@ -28,12 +28,12 @@ export const hi: Translations = {
   },
   allergens: {
     peanuts: "मूँगफली",
-    tree_nuts: "मेवे",
+    tree_nuts: "मेवे (बादाम, काजू)",
     milk: "दूध",
     gluten: "ग्लूटेन",
     egg: "अंडा",
     fish: "मछली",
-    shellfish: "झींगा-शेलफ़िश",
+    shellfish: "शेलफ़िश (झींगा, केकड़ा)",
     soy: "सोया",
     sesame: "तिल",
     mustard: "सरसों",
@@ -71,6 +71,6 @@ export const hi: Translations = {
   },
   household: {
     consentFirst:
-      "सेहत की जानकारी जोड़ने से पहले बताएँ कि आप इसके इस्तेमाल से सहमत हैं।",
+      "सेहत की जानकारी जोड़ने से पहले, हम इसका इस्तेमाल कैसे करते हैं, इस पर सहमति दें।",
   },
 };

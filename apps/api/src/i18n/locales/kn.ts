@@ -3,7 +3,7 @@ import type { Translations } from "../i18n.types";
 /** AI-drafted; a native speaker reviews it before launch. */
 export const kn: Translations = {
   and: "ಮತ್ತು",
-  flagged: "ಆತಂಕ",
+  flagged: "ಗಮನಿಸಬೇಕಾದದ್ದು",
   notChecked: "{{topic}} ಪರಿಶೀಲಿಸಿಲ್ಲ",
   couldntCheck: "{{fact}} ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ",
   couldntCheckFor: "{{conditions}} ಗಾಗಿ {{fact}} ಪರಿಶೀಲಿಸಲಾಗಲಿಲ್ಲ",
@@ -28,12 +28,12 @@ export const kn: Translations = {
   },
   allergens: {
     peanuts: "ಕಡಲೆಕಾಯಿ",
-    tree_nuts: "ಒಣಹಣ್ಣು ಬೀಜಗಳು",
+    tree_nuts: "ಬೀಜಗಳು (ಬಾದಾಮಿ, ಗೋಡಂಬಿ)",
     milk: "ಹಾಲು",
     gluten: "ಗ್ಲುಟೆನ್",
     egg: "ಮೊಟ್ಟೆ",
     fish: "ಮೀನು",
-    shellfish: "ಸೀಗಡಿ-ಚಿಪ್ಪುಮೀನು",
+    shellfish: "ಚಿಪ್ಪುಮೀನು (ಸೀಗಡಿ, ಏಡಿ)",
     soy: "ಸೋಯಾ",
     sesame: "ಎಳ್ಳು",
     mustard: "ಸಾಸಿವೆ",
@@ -72,6 +72,7 @@ export const kn: Translations = {
     amp: " ಮತ್ತು ",
   },
   household: {
-    consentFirst: "ಆರೋಗ್ಯ ಮಾಹಿತಿ ಸೇರಿಸುವ ಮೊದಲು ಅದರ ಬಳಕೆಗೆ ಒಪ್ಪಿಗೆ ನೀಡಿ.",
+    consentFirst:
+      "ಆರೋಗ್ಯ ಮಾಹಿತಿ ಸೇರಿಸುವ ಮೊದಲು, ನಾವು ಅದನ್ನು ಹೇಗೆ ಬಳಸುತ್ತೇವೆ ಎಂಬುದಕ್ಕೆ ಒಪ್ಪಿಗೆ ನೀಡಿ.",
   },
 };
