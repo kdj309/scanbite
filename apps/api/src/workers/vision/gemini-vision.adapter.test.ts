@@ -64,7 +64,7 @@ describe("GeminiVisionAdapter", () => {
     const adapter = new GeminiVisionAdapter(
       fakeConfig({
         OPENROUTER_API_KEY: "test-key",
-        GEMINI_OPENROUTER_MODEL: "google/gemini-2.5-flash",
+        GEMINI_OPENROUTER_MODEL: "google/gemini-3.5-flash-lite",
       }),
       fakeStorage()
     );
