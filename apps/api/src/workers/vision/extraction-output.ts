@@ -5,6 +5,8 @@ import {
 } from "@foodscanner/shared";
 import { z } from "zod";
 import { canonicalCategory } from "../../product-versions/shelves";
+
+const DESSERT_SHELF = "Desserts & ice cream";
 import { parseServing } from "../../product-versions/serving";
 
 const nutrientValue = z.union([z.number(), z.string(), z.null()]).optional();
@@ -169,12 +171,16 @@ export const extractionOutputSchema = z
     // A shelf name, or on the dessert shelf "Ice cream" / "Dairy desserts"
     // (their WHO limits differ), as asked; anything else can't be compared,
     // so it's stored as not known rather than as a category nobody else has.
+    // The dessert shelf's own name is in neither WHO group, so it's not
+    // known either (104 imports landed there before the prompt stopped
+    // offering it, 2026-12-03).
     category: z
       .string()
       .min(1)
-      .transform(
-        (category): string => canonicalCategory(category) ?? "unknown"
-      ),
+      .transform((category): string => {
+        const known = canonicalCategory(category);
+        return known && known !== DESSERT_SHELF ? known : "unknown";
+      }),
     ingredients: z.array(z.string()),
     nutrition: nutritionSchema,
     // The prompt allows null ("can't tell the processing level"): read it as

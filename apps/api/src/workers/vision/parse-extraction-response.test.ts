@@ -22,6 +22,16 @@ describe("parseExtractionResponse", () => {
     assert.equal(result.photo_consistency, "consistent");
   });
 
+  it("keeps a dessert kind but not the dessert shelf's own name", () => {
+    const read = (category: string) =>
+      parseExtractionResponse(
+        JSON.stringify({ ...JSON.parse(VALID_JSON), category })
+      ).category;
+    assert.equal(read("ice cream"), "Ice cream");
+    assert.equal(read("Desserts & ice cream"), "unknown");
+    assert.equal(read("Salty snacks"), "Salty snacks");
+  });
+
   it("strips a markdown code fence before parsing", () => {
     const fenced = "```json\n" + VALID_JSON + "\n```";
     const result = parseExtractionResponse(fenced);
