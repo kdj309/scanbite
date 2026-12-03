@@ -11,3 +11,5 @@ skills-lock.json
 /docs/research
 smoketests/
 /docs/screenshots/
+# Local translation review with Sarvam (needs SARVAM_API_KEY); reports go to docs/research.
+/scripts/review-translations.ts

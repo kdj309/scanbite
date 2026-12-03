@@ -3,7 +3,7 @@ import type { ConditionVariant } from "../database/schemas/rule-explainer.schema
 /**
  * The English explainers, human-reviewed; seed-rule-explainers.ts writes them
  * to Mongo with their translations (rule-explainer-translations.ts), and
- * scripts/review-translations.ts reads them as the source text. Kept apart
+ * the local translation-review script reads them as the source text. Kept apart
  * from the seed script so reading them doesn't connect to Mongo.
  */
 export type RuleExplainerEntry = {
