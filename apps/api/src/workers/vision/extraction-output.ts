@@ -4,9 +4,11 @@ import {
   type Serving,
 } from "@foodscanner/shared";
 import { z } from "zod";
-import { canonicalCategory } from "../../product-versions/shelves";
-
-const DESSERT_SHELF = "Desserts & ice cream";
+import {
+  canonicalCategory,
+  isSplitShelf,
+  shelfOf,
+} from "../../product-versions/shelves";
 import { parseServing } from "../../product-versions/serving";
 
 const nutrientValue = z.union([z.number(), z.string(), z.null()]).optional();
@@ -116,7 +118,10 @@ function per100(
   }
   // A serving in ml converts only for a drink: "1 tbsp (15 ml)" of ghee per
   // 100 ml would make the rules treat it as one.
-  if (!serving || (serving.unit === "ml" && !DRINK_SHELVES.has(category))) {
+  if (
+    !serving ||
+    (serving.unit === "ml" && !DRINK_SHELVES.has(shelfOf(category) ?? ""))
+  ) {
     return out;
   }
   const suffix = serving.unit === "g" ? "_per_100g" : "_per_100ml";
@@ -171,15 +176,15 @@ export const extractionOutputSchema = z
     // A shelf name, or on the dessert shelf "Ice cream" / "Dairy desserts"
     // (their WHO limits differ), as asked; anything else can't be compared,
     // so it's stored as not known rather than as a category nobody else has.
-    // The dessert shelf's own name is in neither WHO group, so it's not
-    // known either (104 imports landed there before the prompt stopped
-    // offering it, 2026-12-03).
+    // A split shelf's own name (desserts, tea vs health drinks) is in none
+    // of its kinds, so it's not known either (104 imports landed on the
+    // dessert one before the prompt stopped offering it, 2026-12-03).
     category: z
       .string()
       .min(1)
       .transform((category): string => {
         const known = canonicalCategory(category);
-        return known && known !== DESSERT_SHELF ? known : "unknown";
+        return known && !isSplitShelf(known) ? known : "unknown";
       }),
     ingredients: z.array(z.string()),
     nutrition: nutritionSchema,

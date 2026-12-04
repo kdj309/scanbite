@@ -1,14 +1,15 @@
 import { MAX_SUBMISSION_PHOTOS } from "@foodscanner/shared";
-import { SHELF_NAMES, SHELVES } from "../../product-versions/shelves";
+import { SHELF_KINDS, SHELF_NAMES } from "../../product-versions/shelves";
 
 /**
- * Shelf names, except the dessert shelf is offered only as its two kinds
- * (their WHO limits differ): offering the shelf name too let 104 imported
- * ice creams come back as "Desserts & ice cream" (2026-12-03), outside both.
+ * Shelf names, except a split shelf is offered only as its kinds (desserts,
+ * tea vs health drinks): offering the shelf name too let 104 imported ice
+ * creams come back as "Desserts & ice cream" (2026-12-03), outside both.
  */
-const CATEGORY_CHOICES = SHELF_NAMES.flatMap((shelf): readonly string[] =>
-  shelf === "Desserts & ice cream" ? SHELVES[shelf] : [shelf]
-);
+const CATEGORY_CHOICES = SHELF_NAMES.flatMap((shelf): string[] => {
+  const kinds = SHELF_KINDS[shelf];
+  return kinds ? Object.keys(kinds) : [shelf];
+});
 
 /**
  * Shared across every real VisionPort adapter so Gemini and Claude are
@@ -48,4 +49,4 @@ Nutrition keys: use ONLY these names. When the label has a per-100 g (or per-100
 For example: "sugar_per_100g": "12.5 g", "sodium_per_100g": "0.48 g", or on a per-serving-only label "sugar_per_serving": "11.3 g".
 serving_size: the serving the label states, copied as printed with its unit ("40 g", "1 bar (40 g)", "200 ml"), or null if none is printed.
 If the product name/brand isn't visible in these photos, use "unknown".
-Category: exactly one of ${CATEGORY_CHOICES.map((category) => JSON.stringify(category)).join(", ")} — the one a shopper would find it on — or "unknown" if you can't tell. "Ice cream" is ice cream, frozen desserts, kulfi, frozen yoghurt, ice lollies and sorbet; "Dairy desserts" is shrikhand, flavoured yoghurt, puddings and mousse.`;
+Category: exactly one of ${CATEGORY_CHOICES.map((category) => JSON.stringify(category)).join(", ")} — the one a shopper would find it on — or "unknown" if you can't tell. "Ice cream" is ice cream, frozen desserts, kulfi, frozen yoghurt, ice lollies and sorbet; "Dairy desserts" is shrikhand, flavoured yoghurt, puddings and mousse. "Health drinks" is malt and nutrition drink mixes (Horlicks, Boost, Bournvita, Complan, PediaSure, Protinex); "Tea & coffee" is tea, coffee, cocoa and hot chocolate. Protein powders, sports supplements, vitamins, oral rehydration salts and medical nutrition (whey, creatine, fish oil, Ensure) are "unknown": no shelf compares them.`;

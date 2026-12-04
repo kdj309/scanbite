@@ -20,11 +20,6 @@ export function dessertForm(category: string): DessertForm | null {
   return FORM_BY_CATEGORY.get(category.trim().toLowerCase()) ?? null;
 }
 
-/** The stored categories in a dessert group (better options stay in it). */
-export function dessertCategories(form: DessertForm): string[] {
-  return form === "frozen_dessert" ? ["Ice cream"] : ["Dairy desserts"];
-}
-
 export function isDessertForm(form: unknown): form is DessertForm {
   return form === "frozen_dessert" || form === "curded_dessert";
 }
