@@ -13,7 +13,7 @@ import type { ExtractionRequest, VisionPort } from "./vision.port";
 export const STUB_LABEL_EXTRACTION: ExtractionOutput =
   extractionOutputSchema.parse({
     name: "Stub Label Product",
-    brand: "ScanBite",
+    brand: "ScanBasket",
     category: "packaged",
     ingredients: [
       "Sugar",

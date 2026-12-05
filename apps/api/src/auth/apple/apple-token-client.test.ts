@@ -32,20 +32,20 @@ describe("HttpAppleTokenClient", () => {
   it("exchanges the code with a signed client secret", async () => {
     stubFetch(200, { refresh_token: "apple-rt" });
     assert.equal(
-      await client.exchangeCode("one-time-code", "in.scanbite.app"),
+      await client.exchangeCode("one-time-code", "app.scanbasket"),
       "apple-rt"
     );
     assert.equal(sent?.url, "https://appleid.apple.com/auth/token");
     assert.equal(sent?.form.get("code"), "one-time-code");
     assert.equal(sent?.form.get("grant_type"), "authorization_code");
-    assert.equal(sent?.form.get("client_id"), "in.scanbite.app");
+    assert.equal(sent?.form.get("client_id"), "app.scanbasket");
     assert.equal(sent?.form.get("client_secret")?.split(".").length, 3);
   });
 
   it("turns a rejected code into a 401 without echoing Apple's body", async () => {
     stubFetch(400, { error: "invalid_grant", secret_detail: "leak" });
     await assert.rejects(
-      client.exchangeCode("used-code", "in.scanbite.app"),
+      client.exchangeCode("used-code", "app.scanbasket"),
       (err: unknown) =>
         err instanceof UnauthorizedException &&
         !JSON.stringify(err.getResponse()).includes("leak")
@@ -54,7 +54,7 @@ describe("HttpAppleTokenClient", () => {
 
   it("revokes the refresh token", async () => {
     stubFetch(200, {});
-    await client.revoke("apple-rt", "in.scanbite.app");
+    await client.revoke("apple-rt", "app.scanbasket");
     assert.equal(sent?.url, "https://appleid.apple.com/auth/revoke");
     assert.equal(sent?.form.get("token"), "apple-rt");
     assert.equal(sent?.form.get("token_type_hint"), "refresh_token");
@@ -62,6 +62,6 @@ describe("HttpAppleTokenClient", () => {
 
   it("fails loudly when revocation is refused", async () => {
     stubFetch(500, {});
-    await assert.rejects(client.revoke("apple-rt", "in.scanbite.app"));
+    await assert.rejects(client.revoke("apple-rt", "app.scanbasket"));
   });
 });

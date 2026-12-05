@@ -141,7 +141,7 @@ describe("productSummary.has_ingredients", () => {
 
 describe("ProductSummaryService buy links", () => {
   const service = new ProductSummaryService(
-    new ConfigService({ AMAZON_ASSOCIATE_TAG: "scanbite-21" }) as never
+    new ConfigService({ AMAZON_ASSOCIATE_TAG: "scanbasket-21" }) as never
   );
 
   it("tags Amazon links with our affiliate tag", () => {
@@ -149,7 +149,7 @@ describe("ProductSummaryService buy links", () => {
       .summarize(aiVersion)
       .buy_links.find((link) => link.store === "amazon");
     assert.equal(amazon?.affiliate, true);
-    assert.match(amazon?.url ?? "", /tag=scanbite-21/);
+    assert.match(amazon?.url ?? "", /tag=scanbasket-21/);
   });
 
   it("gives plain links for a product we still flag", () => {

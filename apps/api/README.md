@@ -1,4 +1,4 @@
-# ScanBite API
+# ScanBasket API
 
 Backend for a packaged-food label scanner (India). You scan or photograph a
 barcode, the API returns a green/yellow/red verdict with reasons, and the
@@ -68,7 +68,7 @@ without this does not process any jobs; submissions will sit at
 
 ## Trying it
 
-There's a Postman collection at `postman/ScanBite-API.postman_collection.json`
+There's a Postman collection at `postman/ScanBasket-API.postman_collection.json`
 covering every route below — "Create anonymous account" auto-captures the
 tokens and default `member_id` into collection variables, so you can just run
 requests top to bottom after that. Or use curl:

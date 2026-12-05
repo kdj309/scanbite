@@ -1,7 +1,7 @@
 import type { AuthTokenResponse } from "@foodscanner/shared";
 import * as SecureStore from "expo-secure-store";
 
-const KEY = "scanbite.session";
+const KEY = "scanbasket.session";
 
 export type StoredTokens = {
   access_token: string;

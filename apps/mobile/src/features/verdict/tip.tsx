@@ -5,7 +5,7 @@ import { Bitey, Text } from "@/components";
 import { colors, minTouchTarget, radii, spacing } from "@/theme";
 import { useTranslation } from "react-i18next";
 
-const KEY = "scanbite.verdict-tip-seen";
+const KEY = "scanbasket.verdict-tip-seen";
 const queryKey = ["verdict-tip-seen"] as const;
 
 /** Bitey's one-time "I'm not a doctor" note on the first verdict (design S2). */

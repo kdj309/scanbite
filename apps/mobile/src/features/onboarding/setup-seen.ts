@@ -11,7 +11,7 @@ import * as SecureStore from "expo-secure-store";
  * welcome isn't shown on every launch. Kept next to the session tokens:
  * both survive or go together.
  */
-const KEY = "scanbite.setup-seen";
+const KEY = "scanbasket.setup-seen";
 
 export const setupSeenQueryKey = ["setup-seen"] as const;
 

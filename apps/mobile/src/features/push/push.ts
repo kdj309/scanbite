@@ -8,7 +8,7 @@ import { api, NO_CONTENT } from "@/api/client";
 const ANDROID_CHANNEL = "default";
 
 /** Set once we've asked, so a "Don't allow" is never asked again. */
-const ASKED_KEY = "scanbite.push-asked";
+const ASKED_KEY = "scanbasket.push-asked";
 
 /** Registered in this run of the app: later labels needn't again. */
 let registered = false;

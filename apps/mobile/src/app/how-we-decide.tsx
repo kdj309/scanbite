@@ -25,7 +25,7 @@ const POINTS = [
 /** The rule behind "See an example": the high-sugar explainer. */
 const EXAMPLE_RULE = "sugar_uk_fop";
 
-/** How ScanBite decides (design S12), opened from the (i) on a verdict. */
+/** How ScanBasket decides (design S12), opened from the (i) on a verdict. */
 export default function HowWeDecide() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();

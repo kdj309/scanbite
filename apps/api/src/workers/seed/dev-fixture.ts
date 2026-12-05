@@ -5,7 +5,7 @@ export const DEV_FIXTURE_BARCODE = "8900000000000";
 
 export const DEV_FIXTURE_EXTRACTION: ExtractionOutput = {
   name: "Fixture Oats",
-  brand: "ScanBite",
+  brand: "ScanBasket",
   category: "breakfast",
   ingredients: [],
   nutrition: { sugar_per_100g: 20 },

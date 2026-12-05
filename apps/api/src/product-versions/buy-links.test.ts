@@ -33,9 +33,9 @@ describe("buyLinks", () => {
   it("adds our Amazon tag when configured and marks it as affiliate", () => {
     const [amazon, bigbasket] = buyLinks(
       { name: "Kurkure", brand: "PepsiCo", quantity: null },
-      { amazon: "scanbite-21" }
+      { amazon: "scanbasket-21" }
     );
-    assert.equal(search(amazon.url, "tag"), "scanbite-21");
+    assert.equal(search(amazon.url, "tag"), "scanbasket-21");
     assert.deepEqual([amazon.affiliate, bigbasket.affiliate], [true, false]);
   });
 
@@ -61,7 +61,7 @@ describe("buyLinks", () => {
     assert.deepEqual(
       buyLinks(
         { name: "unknown", brand: "Local", quantity: null },
-        { amazon: "scanbite-21" }
+        { amazon: "scanbasket-21" }
       ),
       []
     );
