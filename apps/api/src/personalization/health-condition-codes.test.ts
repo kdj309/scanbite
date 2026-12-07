@@ -10,8 +10,8 @@ import {
 } from "@foodscanner/shared";
 
 describe("health condition codes", () => {
-  it("accepts the ten canonical codes and rejects synonyms", () => {
-    assert.equal(HEALTH_CONDITION_CODES.length, 10);
+  it("accepts the seven canonical codes and rejects synonyms", () => {
+    assert.equal(HEALTH_CONDITION_CODES.length, 7);
     assert.equal(healthConditionCodeSchema.parse("diabetic"), "diabetic");
     assert.equal(healthConditionCodeSchema.parse("obesity"), "obesity");
     assert.equal(
@@ -30,6 +30,10 @@ describe("health condition codes", () => {
       healthConditionCodeSchema.safeParse("heart disease").success,
       false
     );
+    // No label source for these, so they aren't offered (2026-12-07).
+    for (const removed of ["gout", "pcos", "hypothyroidism"]) {
+      assert.equal(healthConditionCodeSchema.safeParse(removed).success, false);
+    }
   });
 
   it("exposes a full name and an everyday name for every code", () => {
@@ -43,9 +47,6 @@ describe("health condition codes", () => {
       dyslipidemia: "Cholesterol",
       chronic_kidney_disease: "Kidney",
       fatty_liver: "Fatty liver",
-      gout: "Gout",
-      pcos: "PCOS",
-      hypothyroidism: "Thyroid",
     });
     for (const code of HEALTH_CONDITION_CODES) {
       assert.ok(HEALTH_CONDITION_LABELS[code].length > 0);

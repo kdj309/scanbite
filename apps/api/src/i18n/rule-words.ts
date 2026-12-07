@@ -37,14 +37,6 @@ const HI: RuleWords = {
   "4 or more additives": "4 या ज़्यादा एडिटिव",
   "Made with ingredients you wouldn't use cooking at home":
     "ऐसी सामग्री से बना जो घर के खाने में नहीं होती",
-  "More than 12 g sugar per 100 g: over the WHO limit for frozen desserts":
-    "प्रति 100 g में 12 g से ज़्यादा चीनी: फ्रोज़न डेज़र्ट के लिए WHO सीमा से ज़्यादा",
-  "More than 100 mg sodium per 100 g: over the WHO limit for frozen desserts":
-    "प्रति 100 g में 100 mg से ज़्यादा सोडियम: फ्रोज़न डेज़र्ट के लिए WHO सीमा से ज़्यादा",
-  "More than 6 g sugar per 100 g: over the WHO limit for curded dairy desserts":
-    "प्रति 100 g में 6 g से ज़्यादा चीनी: दही वाले डेज़र्ट के लिए WHO सीमा से ज़्यादा",
-  "More than 100 mg sodium per 100 g: over the WHO limit for curded dairy desserts":
-    "प्रति 100 g में 100 mg से ज़्यादा सोडियम: दही वाले डेज़र्ट के लिए WHO सीमा से ज़्यादा",
   "Sugar this high needs care with diabetes":
     "इतनी चीनी में डायबिटीज़ के साथ सावधानी ज़रूरी है",
   "Over India's high-salt level (ICMR): not advised with heart disease":
@@ -53,6 +45,58 @@ const HI: RuleWords = {
     "भारत के ज़्यादा नमक के स्तर (ICMR) से ऊपर: हाई ब्लड प्रेशर में सलाह नहीं",
   "Over India's high-salt level (ICMR): not advised with kidney disease":
     "भारत के ज़्यादा नमक के स्तर (ICMR) से ऊपर: किडनी की बीमारी में सलाह नहीं",
+  // Sugar and fat rules from WHO SEARO 2026 and ICMR (2026-12-07)
+  "Too sweet for weight": "वज़न के लिए बहुत मीठा",
+  "Too sweet for fatty liver": "फैटी लिवर के लिए बहुत मीठा",
+  "Added sugar": "मिलाई गई चीनी",
+  "Too fatty for cholesterol": "कोलेस्ट्रॉल के लिए ज़्यादा फ़ैट",
+  "Too fatty for heart health": "दिल के लिए ज़्यादा फ़ैट",
+  "Too fatty for weight": "वज़न के लिए ज़्यादा फ़ैट",
+  "Too fatty for fatty liver": "फैटी लिवर के लिए ज़्यादा फ़ैट",
+  "Hydrogenated fat": "हाइड्रोजनेटेड फ़ैट",
+  "High saturated fat": "ज़्यादा सैचुरेटेड फ़ैट",
+  "Over WHO's sugar limit for this kind of food: needs care with diabetes":
+    "इस तरह के खाने के लिए WHO की चीनी सीमा से ज़्यादा: डायबिटीज़ में सावधानी ज़रूरी",
+  "Over WHO's sugar limit for this kind of food: not advised when managing weight":
+    "इस तरह के खाने के लिए WHO की चीनी सीमा से ज़्यादा: वज़न पर ध्यान देते समय सलाह नहीं",
+  "WHO says this kind of food shouldn't have added sugar: needs care with diabetes":
+    "WHO के अनुसार इस तरह के खाने में चीनी नहीं मिलानी चाहिए: डायबिटीज़ में सावधानी ज़रूरी",
+  "WHO says this kind of food shouldn't have added sugar: not advised when managing weight":
+    "WHO के अनुसार इस तरह के खाने में चीनी नहीं मिलानी चाहिए: वज़न पर ध्यान देते समय सलाह नहीं",
+  "Over India's high added-sugar level (ICMR): needs care with diabetes":
+    "भारत के ज़्यादा मिलाई गई चीनी के स्तर (ICMR) से ऊपर: डायबिटीज़ में सावधानी ज़रूरी",
+  "Over India's high added-sugar level (ICMR): not advised when managing weight":
+    "भारत के ज़्यादा मिलाई गई चीनी के स्तर (ICMR) से ऊपर: वज़न पर ध्यान देते समय सलाह नहीं",
+  "Over WHO's sugar limit for this drink: liver guidelines advise against sugary drinks":
+    "इस पेय के लिए WHO की चीनी सीमा से ज़्यादा: लिवर के दिशानिर्देश मीठे पेय से बचने को कहते हैं",
+  "WHO says this drink shouldn't have added sugar: liver guidelines advise against sugary drinks":
+    "WHO के अनुसार इस पेय में चीनी नहीं मिलानी चाहिए: लिवर के दिशानिर्देश मीठे पेय से बचने को कहते हैं",
+  "Over WHO's saturated-fat limit for this kind of food: not advised with high cholesterol":
+    "इस तरह के खाने के लिए WHO की सैचुरेटेड फ़ैट सीमा से ज़्यादा: हाई कोलेस्ट्रॉल में सलाह नहीं",
+  "Over WHO's saturated-fat limit for this kind of food: not advised with heart disease":
+    "इस तरह के खाने के लिए WHO की सैचुरेटेड फ़ैट सीमा से ज़्यादा: दिल की बीमारी में सलाह नहीं",
+  "Over WHO's saturated-fat limit for this kind of food: not advised when managing weight":
+    "इस तरह के खाने के लिए WHO की सैचुरेटेड फ़ैट सीमा से ज़्यादा: वज़न पर ध्यान देते समय सलाह नहीं",
+  "Over WHO's saturated-fat limit for this kind of food: not advised with fatty liver":
+    "इस तरह के खाने के लिए WHO की सैचुरेटेड फ़ैट सीमा से ज़्यादा: फैटी लिवर में सलाह नहीं",
+  "Made with hydrogenated fat (vanaspati), which ICMR says to avoid: not advised with high cholesterol":
+    "हाइड्रोजनेटेड फ़ैट (वनस्पति) से बना, जिससे ICMR बचने को कहता है: हाई कोलेस्ट्रॉल में सलाह नहीं",
+  "Made with hydrogenated fat (vanaspati), which ICMR says to avoid: not advised with heart disease":
+    "हाइड्रोजनेटेड फ़ैट (वनस्पति) से बना, जिससे ICMR बचने को कहता है: दिल की बीमारी में सलाह नहीं",
+  "Made with hydrogenated fat (vanaspati), which ICMR says to avoid: not advised when managing weight":
+    "हाइड्रोजनेटेड फ़ैट (वनस्पति) से बना, जिससे ICMR बचने को कहता है: वज़न पर ध्यान देते समय सलाह नहीं",
+  "More than 20 g sugar per 100 g: over the WHO limit for frozen desserts":
+    "प्रति 100 g में 20 g से ज़्यादा चीनी: फ्रोज़न डेज़र्ट के लिए WHO सीमा से ज़्यादा",
+  "More than 250 mg sodium per 100 g: over the WHO limit for frozen desserts":
+    "प्रति 100 g में 250 mg से ज़्यादा सोडियम: फ्रोज़न डेज़र्ट के लिए WHO सीमा से ज़्यादा",
+  "More than 3 g saturated fat per 100 g: over the WHO limit for frozen desserts":
+    "प्रति 100 g में 3 g से ज़्यादा सैचुरेटेड फ़ैट: फ्रोज़न डेज़र्ट के लिए WHO सीमा से ज़्यादा",
+  "More than 6 g sugar per 100 g: over the WHO limit for curded dairy desserts":
+    "प्रति 100 g में 6 g से ज़्यादा चीनी: दही वाले डेज़र्ट के लिए WHO सीमा से ज़्यादा",
+  "More than 250 mg sodium per 100 g: over the WHO limit for curded dairy desserts":
+    "प्रति 100 g में 250 mg से ज़्यादा सोडियम: दही वाले डेज़र्ट के लिए WHO सीमा से ज़्यादा",
+  "More than 3 g saturated fat per 100 g: over the WHO limit for curded dairy desserts":
+    "प्रति 100 g में 3 g से ज़्यादा सैचुरेटेड फ़ैट: दही वाले डेज़र्ट के लिए WHO सीमा से ज़्यादा",
 };
 
 const KN: RuleWords = {
@@ -82,14 +126,6 @@ const KN: RuleWords = {
   "4 or more additives": "4 ಅಥವಾ ಹೆಚ್ಚು ಸೇರ್ಪಡೆಗಳು",
   "Made with ingredients you wouldn't use cooking at home":
     "ಮನೆ ಅಡುಗೆಯಲ್ಲಿ ಬಳಸದ ಪದಾರ್ಥಗಳಿಂದ ಮಾಡಲಾಗಿದೆ",
-  "More than 12 g sugar per 100 g: over the WHO limit for frozen desserts":
-    "100 g ಗೆ 12 g ಗಿಂತ ಹೆಚ್ಚು ಸಕ್ಕರೆ: ಫ್ರೋಜನ್ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
-  "More than 100 mg sodium per 100 g: over the WHO limit for frozen desserts":
-    "100 g ಗೆ 100 mg ಗಿಂತ ಹೆಚ್ಚು ಸೋಡಿಯಂ: ಫ್ರೋಜನ್ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
-  "More than 6 g sugar per 100 g: over the WHO limit for curded dairy desserts":
-    "100 g ಗೆ 6 g ಗಿಂತ ಹೆಚ್ಚು ಸಕ್ಕರೆ: ಮೊಸರು ಆಧಾರಿತ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
-  "More than 100 mg sodium per 100 g: over the WHO limit for curded dairy desserts":
-    "100 g ಗೆ 100 mg ಗಿಂತ ಹೆಚ್ಚು ಸೋಡಿಯಂ: ಮೊಸರು ಆಧಾರಿತ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
   "Sugar this high needs care with diabetes":
     "ಇಷ್ಟು ಸಕ್ಕರೆ ಇದ್ದಾಗ ಮಧುಮೇಹದಲ್ಲಿ ಎಚ್ಚರಿಕೆ ಅಗತ್ಯ",
   "Over India's high-salt level (ICMR): not advised with heart disease":
@@ -98,6 +134,58 @@ const KN: RuleWords = {
     "ಭಾರತದ ಹೆಚ್ಚು-ಉಪ್ಪು ಮಟ್ಟಕ್ಕಿಂತ (ICMR) ಮೇಲೆ: ಅಧಿಕ ರಕ್ತದೊತ್ತಡದಲ್ಲಿ ಸೂಕ್ತವಲ್ಲ",
   "Over India's high-salt level (ICMR): not advised with kidney disease":
     "ಭಾರತದ ಹೆಚ್ಚು-ಉಪ್ಪು ಮಟ್ಟಕ್ಕಿಂತ (ICMR) ಮೇಲೆ: ಕಿಡ್ನಿ ಕಾಯಿಲೆಯಲ್ಲಿ ಸೂಕ್ತವಲ್ಲ",
+  // Sugar and fat rules from WHO SEARO 2026 and ICMR (2026-12-07)
+  "Too sweet for weight": "ತೂಕಕ್ಕೆ ತುಂಬಾ ಸಿಹಿ",
+  "Too sweet for fatty liver": "ಫ್ಯಾಟಿ ಲಿವರ್‌ಗೆ ತುಂಬಾ ಸಿಹಿ",
+  "Added sugar": "ಸೇರಿಸಿದ ಸಕ್ಕರೆ",
+  "Too fatty for cholesterol": "ಕೊಲೆಸ್ಟ್ರಾಲ್‌ಗೆ ಹೆಚ್ಚು ಕೊಬ್ಬು",
+  "Too fatty for heart health": "ಹೃದಯಕ್ಕೆ ಹೆಚ್ಚು ಕೊಬ್ಬು",
+  "Too fatty for weight": "ತೂಕಕ್ಕೆ ಹೆಚ್ಚು ಕೊಬ್ಬು",
+  "Too fatty for fatty liver": "ಫ್ಯಾಟಿ ಲಿವರ್‌ಗೆ ಹೆಚ್ಚು ಕೊಬ್ಬು",
+  "Hydrogenated fat": "ಹೈಡ್ರೋಜನೇಟೆಡ್ ಕೊಬ್ಬು",
+  "High saturated fat": "ಹೆಚ್ಚು ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬು",
+  "Over WHO's sugar limit for this kind of food: needs care with diabetes":
+    "ಈ ರೀತಿಯ ಆಹಾರಕ್ಕೆ WHO ಸಕ್ಕರೆ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು: ಮಧುಮೇಹದಲ್ಲಿ ಎಚ್ಚರಿಕೆ ಅಗತ್ಯ",
+  "Over WHO's sugar limit for this kind of food: not advised when managing weight":
+    "ಈ ರೀತಿಯ ಆಹಾರಕ್ಕೆ WHO ಸಕ್ಕರೆ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು: ತೂಕ ನಿರ್ವಹಿಸುವಾಗ ಸೂಕ್ತವಲ್ಲ",
+  "WHO says this kind of food shouldn't have added sugar: needs care with diabetes":
+    "WHO ಪ್ರಕಾರ ಈ ರೀತಿಯ ಆಹಾರಕ್ಕೆ ಸಕ್ಕರೆ ಸೇರಿಸಬಾರದು: ಮಧುಮೇಹದಲ್ಲಿ ಎಚ್ಚರಿಕೆ ಅಗತ್ಯ",
+  "WHO says this kind of food shouldn't have added sugar: not advised when managing weight":
+    "WHO ಪ್ರಕಾರ ಈ ರೀತಿಯ ಆಹಾರಕ್ಕೆ ಸಕ್ಕರೆ ಸೇರಿಸಬಾರದು: ತೂಕ ನಿರ್ವಹಿಸುವಾಗ ಸೂಕ್ತವಲ್ಲ",
+  "Over India's high added-sugar level (ICMR): needs care with diabetes":
+    "ಭಾರತದ ಹೆಚ್ಚು ಸೇರಿಸಿದ-ಸಕ್ಕರೆ ಮಟ್ಟಕ್ಕಿಂತ (ICMR) ಮೇಲೆ: ಮಧುಮೇಹದಲ್ಲಿ ಎಚ್ಚರಿಕೆ ಅಗತ್ಯ",
+  "Over India's high added-sugar level (ICMR): not advised when managing weight":
+    "ಭಾರತದ ಹೆಚ್ಚು ಸೇರಿಸಿದ-ಸಕ್ಕರೆ ಮಟ್ಟಕ್ಕಿಂತ (ICMR) ಮೇಲೆ: ತೂಕ ನಿರ್ವಹಿಸುವಾಗ ಸೂಕ್ತವಲ್ಲ",
+  "Over WHO's sugar limit for this drink: liver guidelines advise against sugary drinks":
+    "ಈ ಪಾನೀಯಕ್ಕೆ WHO ಸಕ್ಕರೆ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು: ಲಿವರ್ ಮಾರ್ಗಸೂಚಿಗಳು ಸಿಹಿ ಪಾನೀಯಗಳನ್ನು ಬೇಡ ಎನ್ನುತ್ತವೆ",
+  "WHO says this drink shouldn't have added sugar: liver guidelines advise against sugary drinks":
+    "WHO ಪ್ರಕಾರ ಈ ಪಾನೀಯಕ್ಕೆ ಸಕ್ಕರೆ ಸೇರಿಸಬಾರದು: ಲಿವರ್ ಮಾರ್ಗಸೂಚಿಗಳು ಸಿಹಿ ಪಾನೀಯಗಳನ್ನು ಬೇಡ ಎನ್ನುತ್ತವೆ",
+  "Over WHO's saturated-fat limit for this kind of food: not advised with high cholesterol":
+    "ಈ ರೀತಿಯ ಆಹಾರಕ್ಕೆ WHO ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬಿನ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು: ಅಧಿಕ ಕೊಲೆಸ್ಟ್ರಾಲ್‌ನಲ್ಲಿ ಸೂಕ್ತವಲ್ಲ",
+  "Over WHO's saturated-fat limit for this kind of food: not advised with heart disease":
+    "ಈ ರೀತಿಯ ಆಹಾರಕ್ಕೆ WHO ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬಿನ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು: ಹೃದ್ರೋಗದಲ್ಲಿ ಸೂಕ್ತವಲ್ಲ",
+  "Over WHO's saturated-fat limit for this kind of food: not advised when managing weight":
+    "ಈ ರೀತಿಯ ಆಹಾರಕ್ಕೆ WHO ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬಿನ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು: ತೂಕ ನಿರ್ವಹಿಸುವಾಗ ಸೂಕ್ತವಲ್ಲ",
+  "Over WHO's saturated-fat limit for this kind of food: not advised with fatty liver":
+    "ಈ ರೀತಿಯ ಆಹಾರಕ್ಕೆ WHO ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬಿನ ಮಿತಿಗಿಂತ ಹೆಚ್ಚು: ಫ್ಯಾಟಿ ಲಿವರ್‌ನಲ್ಲಿ ಸೂಕ್ತವಲ್ಲ",
+  "Made with hydrogenated fat (vanaspati), which ICMR says to avoid: not advised with high cholesterol":
+    "ಹೈಡ್ರೋಜನೇಟೆಡ್ ಕೊಬ್ಬಿನಿಂದ (ವನಸ್ಪತಿ) ಮಾಡಲಾಗಿದೆ, ICMR ಇದನ್ನು ತಪ್ಪಿಸಲು ಹೇಳುತ್ತದೆ: ಅಧಿಕ ಕೊಲೆಸ್ಟ್ರಾಲ್‌ನಲ್ಲಿ ಸೂಕ್ತವಲ್ಲ",
+  "Made with hydrogenated fat (vanaspati), which ICMR says to avoid: not advised with heart disease":
+    "ಹೈಡ್ರೋಜನೇಟೆಡ್ ಕೊಬ್ಬಿನಿಂದ (ವನಸ್ಪತಿ) ಮಾಡಲಾಗಿದೆ, ICMR ಇದನ್ನು ತಪ್ಪಿಸಲು ಹೇಳುತ್ತದೆ: ಹೃದ್ರೋಗದಲ್ಲಿ ಸೂಕ್ತವಲ್ಲ",
+  "Made with hydrogenated fat (vanaspati), which ICMR says to avoid: not advised when managing weight":
+    "ಹೈಡ್ರೋಜನೇಟೆಡ್ ಕೊಬ್ಬಿನಿಂದ (ವನಸ್ಪತಿ) ಮಾಡಲಾಗಿದೆ, ICMR ಇದನ್ನು ತಪ್ಪಿಸಲು ಹೇಳುತ್ತದೆ: ತೂಕ ನಿರ್ವಹಿಸುವಾಗ ಸೂಕ್ತವಲ್ಲ",
+  "More than 20 g sugar per 100 g: over the WHO limit for frozen desserts":
+    "100 g ಗೆ 20 g ಗಿಂತ ಹೆಚ್ಚು ಸಕ್ಕರೆ: ಫ್ರೋಜನ್ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
+  "More than 250 mg sodium per 100 g: over the WHO limit for frozen desserts":
+    "100 g ಗೆ 250 mg ಗಿಂತ ಹೆಚ್ಚು ಸೋಡಿಯಂ: ಫ್ರೋಜನ್ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
+  "More than 3 g saturated fat per 100 g: over the WHO limit for frozen desserts":
+    "100 g ಗೆ 3 g ಗಿಂತ ಹೆಚ್ಚು ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬು: ಫ್ರೋಜನ್ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
+  "More than 6 g sugar per 100 g: over the WHO limit for curded dairy desserts":
+    "100 g ಗೆ 6 g ಗಿಂತ ಹೆಚ್ಚು ಸಕ್ಕರೆ: ಮೊಸರು ಆಧಾರಿತ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
+  "More than 250 mg sodium per 100 g: over the WHO limit for curded dairy desserts":
+    "100 g ಗೆ 250 mg ಗಿಂತ ಹೆಚ್ಚು ಸೋಡಿಯಂ: ಮೊಸರು ಆಧಾರಿತ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
+  "More than 3 g saturated fat per 100 g: over the WHO limit for curded dairy desserts":
+    "100 g ಗೆ 3 g ಗಿಂತ ಹೆಚ್ಚು ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬು: ಮೊಸರು ಆಧಾರಿತ ಡೆಸರ್ಟ್‌ಗಳ WHO ಮಿತಿಗಿಂತ ಹೆಚ್ಚು",
 };
 
 export const RULE_WORDS: Record<Exclude<AppLanguage, "en">, RuleWords> = {

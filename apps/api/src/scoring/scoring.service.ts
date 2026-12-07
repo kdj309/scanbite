@@ -225,7 +225,7 @@ function withServeTimeLabels(
     ...verdict,
     rule_labels: ruleLabels(ruleSet.rules),
     passed_rules: passedRules(ruleSet.rules, verdict, {
-      productForm: verdict.facts.product_form,
+      facts: verdict.facts,
       // No list at all isn't "all recognised": nothing was read.
       allIngredientsRecognised:
         label.ingredients.length > 0 &&

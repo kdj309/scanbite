@@ -11,10 +11,9 @@ import {
 import { spacing } from "@/theme";
 import {
   AGE_BANDS,
+  CONDITIONS,
   MAIN_ALLERGIES,
-  MAIN_CONDITIONS,
   MORE_ALLERGIES,
-  MORE_CONDITIONS,
   toggled,
 } from "./profile-options";
 import type { AgePickerProps, NameFieldProps } from "./household.types";
@@ -56,55 +55,26 @@ export function AgePicker({ value, onChange }: AgePickerProps) {
   );
 }
 
-/** Six condition tiles, the other four behind "More conditions". */
+/** One tile per condition we check. */
 export function ConditionsPicker({
   value,
   onChange,
 }: PickerProps<HealthConditionCode>) {
   const { t } = useTranslation();
-  // Open from the start if something in it is already picked.
-  const [showMore, setShowMore] = useState(() =>
-    value.some((code) => MORE_CONDITIONS.includes(code))
-  );
   const toggle = (code: HealthConditionCode) => onChange(toggled(value, code));
 
   return (
-    <View style={styles.section}>
-      <View style={styles.grid}>
-        {MAIN_CONDITIONS.map((code) => (
-          <SelectTile
-            key={code}
-            title={t(`conditions.${code}.short`)}
-            subtitle={t(`conditions.${code}.long`)}
-            selected={value.includes(code)}
-            onToggle={() => toggle(code)}
-            style={styles.tile}
-          />
-        ))}
-      </View>
-      <Button
-        variant="link"
-        title={
-          showMore
-            ? t("person.fewerConditions")
-            : t("person.moreConditions", { count: MORE_CONDITIONS.length })
-        }
-        onPress={() => setShowMore((shown) => !shown)}
-        accessibilityState={{ expanded: showMore }}
-      />
-      {showMore && (
-        <View style={styles.pills}>
-          {MORE_CONDITIONS.map((code) => (
-            <SelectPill
-              key={code}
-              label={t(`conditions.${code}.short`)}
-              accessibilityLabel={t(`conditions.${code}.long`)}
-              selected={value.includes(code)}
-              onToggle={() => toggle(code)}
-            />
-          ))}
-        </View>
-      )}
+    <View style={styles.grid}>
+      {CONDITIONS.map((code) => (
+        <SelectTile
+          key={code}
+          title={t(`conditions.${code}.short`)}
+          subtitle={t(`conditions.${code}.long`)}
+          selected={value.includes(code)}
+          onToggle={() => toggle(code)}
+          style={styles.tile}
+        />
+      ))}
     </View>
   );
 }

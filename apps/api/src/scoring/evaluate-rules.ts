@@ -23,21 +23,29 @@ export type RuleInput = {
   label?: string;
   /** Scopes this rule to solid or liquid products; omitted/"any" = both. */
   applies_to?: ProductForm;
+  /** Scopes this rule to these stored categories (the `category` fact,
+   *  lower case); omitted = every category. */
+  categories?: string[];
 };
 
 /**
- * A rule scoped to the wrong product form (e.g. a per-100ml liquid rule on a
- * solid snack) isn't a data gap — it never applied in the first place, so it
- * must be skipped entirely, not reported as breakdown OR unevaluated.
+ * A rule scoped to another product form (a per-100ml liquid rule on a solid
+ * snack) or another kind of food (WHO's biscuit limit on a drink) isn't a
+ * data gap — it never applied in the first place, so it must be skipped
+ * entirely, not reported as breakdown OR unevaluated.
  */
-export function ruleAppliesToForm(
-  rule: Pick<RuleInput, "applies_to">,
-  productForm: unknown
+export function ruleApplies(
+  rule: Pick<RuleInput, "applies_to" | "categories">,
+  facts: Record<string, unknown>
 ): boolean {
-  if (!rule.applies_to || rule.applies_to === "any") {
-    return true;
+  const form = rule.applies_to;
+  if (form && form !== "any" && form !== facts.product_form) {
+    return false;
   }
-  return rule.applies_to === productForm;
+  if (rule.categories?.length) {
+    return rule.categories.includes(String(facts.category));
+  }
+  return true;
 }
 
 export type ScoringBreakdownItem = {
@@ -82,7 +90,8 @@ export function escalateOneLevel(severity: Severity): Severity {
   return "red";
 }
 
-function asNumber(value: unknown): number | undefined {
+/** A number, or a numeric string as some nutrition values are stored. */
+export function asNumber(value: unknown): number | undefined {
   if (typeof value === "number" && Number.isFinite(value)) {
     return value;
   }
@@ -178,10 +187,8 @@ export function evaluateRules(
   const breakdown: ScoringBreakdownItem[] = [];
   const unevaluated: UnevaluatedRule[] = [];
 
-  const productForm = readFact(facts, "product_form");
-
   for (const rule of rules) {
-    if (!ruleAppliesToForm(rule, productForm)) {
+    if (!ruleApplies(rule, facts)) {
       continue;
     }
     const matchedValue = readFact(facts, rule.field);
@@ -220,8 +227,8 @@ export type PassedRule = { rule_id: string; field: string; label?: string };
 
 /**
  * Rules that applied to this product and passed: not matched, and not
- * skipped for a missing fact. (Rules for the other product form never
- * applied, so they didn't pass either.)
+ * skipped for a missing fact. (Rules for another product form or kind of
+ * food never applied, so they didn't pass either.)
  */
 export function passedRules(
   rules: RuleInput[],
@@ -233,7 +240,7 @@ export function passedRules(
     ...evaluation.unevaluated.map((item) => item.rule_id),
   ]);
   return rules
-    .filter((rule) => ruleAppliesToForm(rule, product.productForm))
+    .filter((rule) => ruleApplies(rule, product.facts))
     .filter((rule) => !notPassed.has(rule.id))
     .filter(
       (rule) =>

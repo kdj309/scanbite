@@ -23,7 +23,7 @@ const context = (
       HLD_EXAMPLE_RULES.map((rule) => [rule.id, rule.label ?? ""])
     ),
     basePassed: passedRules(HLD_EXAMPLE_RULES, base, {
-      productForm: withForm.product_form,
+      facts: withForm,
       allIngredientsRecognised: true,
     }),
     rules: HLD_PERSONALIZATION_SEEDS,
@@ -38,6 +38,7 @@ const checkedFor = (
 ) => verdictFor(context(facts, ingredients), { conditions, allergies }).checked;
 
 const everything = {
+  category: "biscuits and cakes",
   sugar_per_100g: 3,
   sodium_per_100g: 50,
   ingredient_category: [],
@@ -81,7 +82,7 @@ describe("what we checked", () => {
     const facts = { product_form: "solid", ...everything };
     const base = evaluateRules(facts, HLD_EXAMPLE_RULES);
     const passed = passedRules(HLD_EXAMPLE_RULES, base, {
-      productForm: "solid",
+      facts: { product_form: "solid" },
       allIngredientsRecognised: false,
     });
     assert.equal(

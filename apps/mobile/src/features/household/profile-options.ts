@@ -4,20 +4,15 @@ import type { AllergenCode, HealthConditionCode } from "@foodscanner/shared";
 export const AGE_BANDS = ["0–12", "13–17", "18–39", "40–59", "60+"] as const;
 export type AgeBand = (typeof AGE_BANDS)[number];
 
-/** Shown as tiles; the rest sit behind "More conditions". */
-export const MAIN_CONDITIONS: readonly HealthConditionCode[] = [
+/** Every condition we check, as tiles, in picker order. */
+export const CONDITIONS: readonly HealthConditionCode[] = [
   "diabetic",
   "hypertensive",
   "dyslipidemia",
-  "hypothyroidism",
   "cardiovascular",
   "obesity",
-];
-export const MORE_CONDITIONS: readonly HealthConditionCode[] = [
   "chronic_kidney_disease",
   "fatty_liver",
-  "gout",
-  "pcos",
 ];
 
 /** The design's eight; the other three sit behind "More allergies". */

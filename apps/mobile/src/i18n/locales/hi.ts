@@ -103,8 +103,6 @@ export const hi: Translations = {
       other: "जैसे दादी",
     },
     age: "उम्र (साल में)",
-    moreConditions: "और बीमारियाँ ({{count}})",
-    fewerConditions: "कम बीमारियाँ",
     moreAllergies: "और एलर्जी ({{count}})",
     fewerAllergies: "कम एलर्जी",
   },
@@ -116,9 +114,6 @@ export const hi: Translations = {
     dyslipidemia: { short: "कोलेस्ट्रॉल", long: "हाई कोलेस्ट्रॉल" },
     chronic_kidney_disease: { short: "किडनी", long: "किडनी की पुरानी बीमारी" },
     fatty_liver: { short: "फैटी लिवर", long: "फैटी लिवर" },
-    gout: { short: "गाउट", long: "गाउट (गठिया)" },
-    pcos: { short: "पीसीओएस", long: "पीसीओएस" },
-    hypothyroidism: { short: "थायरॉइड", long: "हाइपोथायरॉइडिज़्म" },
   },
   allergens: {
     peanuts: "मूँगफली",

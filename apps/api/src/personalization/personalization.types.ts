@@ -21,6 +21,7 @@ export type PersonalizationRuleInput = {
   message: string;
   label?: string;
   applies_to?: ProductForm;
+  categories?: string[];
 };
 
 export type ApplyPersonalizationInput = {
@@ -34,6 +35,8 @@ export type ApplyPersonalizationInput = {
 /** One topic a member's conditions needed but the label didn't give. */
 export type ConditionGap = {
   field: string;
+  /** The fact in words, for "Couldn't check <fact> for …". */
+  fact: string;
   ruleId: string;
   /** Every condition that needed it, in words ("heart disease"). */
   conditions: string[];

@@ -102,8 +102,6 @@ export const en = {
       other: "e.g. Dadi",
     },
     age: "Age in years",
-    moreConditions: "More conditions ({{count}})",
-    fewerConditions: "Fewer conditions",
     moreAllergies: "More allergies ({{count}})",
     fewerAllergies: "Fewer allergies",
   },
@@ -115,9 +113,6 @@ export const en = {
     dyslipidemia: { short: "Cholesterol", long: "High cholesterol" },
     chronic_kidney_disease: { short: "Kidney", long: "Chronic kidney disease" },
     fatty_liver: { short: "Fatty liver", long: "Fatty liver" },
-    gout: { short: "Gout", long: "Gout" },
-    pcos: { short: "PCOS", long: "PCOS" },
-    hypothyroidism: { short: "Thyroid", long: "Hypothyroidism" },
   },
   allergens: {
     peanuts: "Peanuts",

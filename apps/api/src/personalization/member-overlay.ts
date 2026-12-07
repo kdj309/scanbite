@@ -83,6 +83,11 @@ export const NUTRITION_FACTS: Record<string, NutritionFact> = {
   sugar_per_100ml: { words: "sugar", unit: "g" },
   sodium_per_100g: { words: "salt", unit: "mg" },
   sodium_per_100ml: { words: "salt", unit: "mg" },
+  saturated_fat_per_100g: { words: "saturatedFat", unit: "g" },
+  saturated_fat_per_100ml: { words: "saturatedFat", unit: "g" },
+  // No meter: its WHO limit is 0, nothing to show a drop against.
+  added_sugar_per_100g: { words: "addedSugar" },
+  added_sugar_per_100ml: { words: "addedSugar" },
   additive_count: { words: "additives" },
   nova_group: { words: "processing" },
 };
@@ -93,7 +98,7 @@ export function factName(field: string, t: TFunction): string {
   return known ? t(`facts.${known.words}.inText`) : field.replace(/_/g, " ");
 }
 
-/** A condition inside a sentence: "diabetes", "PCOS". */
+/** A condition inside a sentence: "diabetes", "fatty liver". */
 export function conditionName(code: HealthConditionCode, t: TFunction): string {
   return t(`conditions.${code}`);
 }

@@ -1,4 +1,12 @@
 import type { ConditionVariant } from "../database/schemas/rule-explainer.schema";
+import { CONDITION_RULE_SEEDS } from "../workers/seed/condition-rules";
+
+/** The condition rules an explainer covers (many: one per kind of food). */
+function conditionRuleIds(pattern: RegExp): string[] {
+  return CONDITION_RULE_SEEDS.map((rule) => rule.id).filter((id) =>
+    pattern.test(id)
+  );
+}
 
 /**
  * The English explainers, human-reviewed; seed-rule-explainers.ts writes them
@@ -33,7 +41,7 @@ export const RULE_EXPLAINER_ENTRIES: RuleExplainerEntry[] = [
       },
     ],
     citations:
-      "UK Nutrient Profiling Model (2016); FSSAI Food Safety and Standards (Advertising & Claims) Regulations, 2018.",
+      "UK front-of-pack nutrition labelling guidance (2016); FSSAI Food Safety and Standards (Advertising & Claims) Regulations, 2018.",
   },
   {
     rule_ids: [
@@ -148,12 +156,14 @@ export const RULE_EXPLAINER_ENTRIES: RuleExplainerEntry[] = [
     rule_ids: [
       "who_frozen_dessert_sugar",
       "who_frozen_dessert_sodium",
+      "who_frozen_dessert_saturated_fat",
       "who_curded_dessert_sugar",
       "who_curded_dessert_sodium",
+      "who_curded_dessert_saturated_fat",
     ],
     title: "Over the limit for a dessert",
     explainer:
-      "Ice cream and dairy desserts are checked against the WHO's own limits for desserts in South-East Asia, not the ones for snacks or drinks. Per 100 g (or 100 ml, as the label gives it), ice cream and frozen desserts go over at 12 g sugar or 100 mg sodium; shrikhand, flavoured yoghurt and puddings at 6 g sugar or 100 mg sodium. These limits were set to decide which desserts are fine to advertise to children, so they're a fair line for an everyday treat, not a personal limit.",
+      "Ice cream and dairy desserts are checked against the WHO's own limits for desserts in South-East Asia, not the ones for snacks or drinks. Per 100 g (or 100 ml, as the label gives it), ice cream and frozen desserts go over at 20 g sugar, 250 mg sodium or 3 g saturated fat; shrikhand, flavoured yoghurt and puddings at 6 g sugar, 250 mg sodium or 3 g saturated fat. These limits were set to decide which desserts are fine to advertise to children, so they're a fair line for an everyday treat, not a personal limit.",
     condition_variants: [
       {
         condition: "diabetic",
@@ -162,6 +172,88 @@ export const RULE_EXPLAINER_ENTRIES: RuleExplainerEntry[] = [
       },
     ],
     citations:
-      "WHO Nutrient Profile Model for the South-East Asia Region (2017), food categories 7 and 8.",
+      "WHO South-East Asia Nutrient Profile Model (2026), food categories 7 and 8.",
+  },
+  {
+    rule_ids: conditionRuleIds(
+      /_(who_sugar|who_added_sugar|icmr_added_sugar)_/
+    ),
+    title: "Sugar for your condition",
+    explainer:
+      "WHO's South-East Asia nutrient model (2026) sets a sugar limit for each kind of food: 6 g per 100 g for biscuits, sweets and sauces, 10 g for breakfast cereals, 20 g for ice cream, and 3 g per 100 ml for soft drinks. For milk drinks and juice it says there should be no added sugar at all. This product is over the limit for its kind. For salty snacks, nuts, drink powders and products WHO's groups don't fit, we use ICMR–NIN's level for high added sugar in packaged food (3 g per 100 g, 2 g per 100 ml). These limits were set for what's fine to advertise to children, so they're strict: a line worth knowing, not a daily limit.",
+    condition_variants: [
+      {
+        condition: "diabetic",
+        addendum:
+          "Sugar over this line can push your blood glucose up. Worth talking to your doctor or dietitian about how it fits into your day.",
+      },
+      {
+        condition: "obesity",
+        addendum:
+          "Sugary foods add calories without filling you up. WHO and India's obesity guidelines both advise cutting back on them.",
+      },
+      {
+        condition: "fatty_liver",
+        addendum:
+          "Liver guidelines (INASL, EASL) single out sugary drinks as something to avoid with fatty liver.",
+      },
+    ],
+    citations:
+      "WHO South-East Asia Nutrient Profile Model (2026), Table 5; ICMR–NIN Dietary Guidelines for Indians, 2024 (Table 15.1); INASL (2023) and EASL–EASD–EASO (2024) guidance on fatty liver.",
+  },
+  {
+    rule_ids: conditionRuleIds(/_who_saturated_fat_/),
+    title: "Saturated fat for your condition",
+    explainer:
+      'Saturated fat raises LDL, the "bad" cholesterol. WHO advises keeping it under 10% of what you eat, and its South-East Asia nutrient model (2026) sets a limit for each kind of food: 3 g per 100 g for biscuits, snacks, sweets, desserts and sauces, 5 g for cereals, 6 g for ready meals, 2 g for processed meat and 33 g for oils and ghee. Cheese and nuts have no limit. This product is over the limit for its kind. It\'s a line for one food, not a daily limit.',
+    condition_variants: [
+      {
+        condition: "dyslipidemia",
+        addendum:
+          "Cutting saturated fat is one of the main diet steps for high cholesterol. Check this against what your doctor has advised.",
+      },
+      {
+        condition: "cardiovascular",
+        addendum:
+          "Less saturated fat means less LDL cholesterol, which is easier on your heart.",
+      },
+      {
+        condition: "obesity",
+        addendum:
+          "Foods high in saturated fat are usually high in calories too.",
+      },
+      {
+        condition: "fatty_liver",
+        addendum:
+          "Liver guidelines advise keeping saturated fat low with fatty liver.",
+      },
+    ],
+    citations:
+      "WHO South-East Asia Nutrient Profile Model (2026), Table 5; WHO guideline on saturated and trans fatty acid intake (2023); INASL (2023) guidance on fatty liver.",
+  },
+  {
+    rule_ids: conditionRuleIds(/_hydrogenated_fat$/),
+    title: "Made with vanaspati",
+    explainer:
+      "Vanaspati and other partially hydrogenated oils are the main source of industrial trans fat, which raises bad cholesterol and lowers good cholesterol. ICMR–NIN's dietary guidelines say to avoid them, and FSSAI caps trans fat at 2% of the fat in any food. A label can show 0 g trans fat and still use it, because small amounts round down, so we look for it in the ingredients.",
+    condition_variants: [
+      {
+        condition: "dyslipidemia",
+        addendum:
+          "Trans fat is the fat most clearly linked to high cholesterol. It's worth avoiding altogether.",
+      },
+      {
+        condition: "cardiovascular",
+        addendum:
+          "Trans fat is the fat most clearly linked to heart disease. It's worth avoiding altogether.",
+      },
+      {
+        condition: "obesity",
+        addendum:
+          "India's obesity guideline asks for trans fat to be kept to a minimum.",
+      },
+    ],
+    citations:
+      "ICMR–NIN Dietary Guidelines for Indians, 2024; FSSAI trans fat regulation (2021, in force 2022); Endocrine Society of India obesity guideline (2022).",
   },
 ];

@@ -39,14 +39,37 @@ describe("dessert groups", () => {
     assert.equal(iceCream.sugar_per_100g, 11.9);
   });
 
-  it("passes the WHO frozen-dessert limits just under 12 g sugar", () => {
+  it("passes the WHO frozen-dessert limits", () => {
     assert.deepEqual(flagged({}), []);
   });
 
-  it("flags sugar over the frozen-dessert limit, not a drink's", () => {
+  it("uses WHO's 2026 limits: 20 g sugar, 250 mg sodium, 3 g saturated fat", () => {
+    // 13 g sugar and 200 mg sodium were over the 2017 limits (12 g, 100 mg).
     assert.deepEqual(
-      flagged({ nutrition: { ...DIVINE.nutrition, sugar_per_100ml: 13 } }),
-      ["who_frozen_dessert_sugar"]
+      flagged({
+        nutrition: {
+          ...DIVINE.nutrition,
+          sugar_per_100ml: 13,
+          sodium_per_100ml: 200,
+          saturated_fat_per_100ml: 3,
+        },
+      }),
+      []
+    );
+    assert.deepEqual(
+      flagged({
+        nutrition: {
+          ...DIVINE.nutrition,
+          sugar_per_100ml: 21,
+          sodium_per_100ml: 260,
+          saturated_fat_per_100ml: 4,
+        },
+      }),
+      [
+        "who_frozen_dessert_sugar",
+        "who_frozen_dessert_sodium",
+        "who_frozen_dessert_saturated_fat",
+      ]
     );
   });
 

@@ -256,6 +256,9 @@ describe("household verdicts (integration)", () => {
 
   /** Catalog tests each use their own category, so they only see their own products. */
   const newCategory = () => `itest-category-${seq++}`;
+  // Their categories are on no shelf, so diabetes is checked against
+  // ICMR's added-sugar level.
+  const SWEET = { sugar_per_100g: 18, added_sugar_per_100g: 18 };
 
   before(async () => {
     await connectTestDb("foodscanner_test_household");
@@ -275,7 +278,10 @@ describe("household verdicts (integration)", () => {
     it("returns every member's verdict and opens on the most affected", async () => {
       const { user, ids } = await newHousehold();
       const result = await lookup(
-        await liveProduct({ sugar_per_100g: 18 }),
+        await liveProduct(
+          { sugar_per_100g: 18 },
+          { category: "Biscuits and cakes" }
+        ),
         user
       );
       assert.deepEqual(result.overall, {
@@ -299,14 +305,17 @@ describe("household verdicts (integration)", () => {
         ["catalog", false]
       );
       const papa = result.members[2].verdict.reasons[0];
-      assert.equal(papa.rule_id, "diabetic_sugar_escalation");
+      assert.equal(papa.rule_id, "diabetic_who_sugar_fine_bakery");
       assert.equal(papa.label, "Too sweet for diabetes");
     });
 
     it("escalates a sugary drink for the diabetic member", async () => {
       const { user, ids } = await newHousehold();
       const result = await lookup(
-        await liveProduct({ sugar_per_100ml: 10.6 }),
+        await liveProduct(
+          { sugar_per_100ml: 10.6 },
+          { category: "Sweetened beverages" }
+        ),
         user
       );
       assert.deepEqual(result.overall, {
@@ -315,7 +324,7 @@ describe("household verdicts (integration)", () => {
       });
       assert.equal(
         result.members[2].verdict.reasons[0].rule_id,
-        "diabetic_sugar_escalation_liquid"
+        "diabetic_who_sugar_flavoured_drinks_liquid"
       );
     });
 
@@ -513,10 +522,10 @@ describe("household verdicts (integration)", () => {
       const { user, ids } = await newHousehold();
       // Per 100 ml, as Indian ice cream labels usually are: never a drink.
       const sweet = await liveProduct(
-        { sugar_per_100ml: 20, sodium_per_100ml: 40 },
+        { sugar_per_100ml: 24, sodium_per_100ml: 40 },
         { category: "Ice cream", name: "Butterscotch" }
       );
-      // Per 100 g, under the WHO frozen-dessert limits (12 g sugar).
+      // Per 100 g, under the WHO frozen-dessert limits (20 g sugar).
       await liveProduct(
         { sugar_per_100g: 9, sodium_per_100g: 40 },
         { category: "Ice cream", name: "Less sweet" }
@@ -626,12 +635,16 @@ describe("household verdicts (integration)", () => {
         category,
         source: "manual_seed",
         status: "live",
-        nutrition: { sugar_per_100g: 1, sodium_per_100g: 10 },
+        nutrition: {
+          sugar_per_100g: 1,
+          added_sugar_per_100g: 0,
+          sodium_per_100g: 10,
+        },
         additive_count: 0,
         nova_group: 1,
       });
-      await liveProduct({ sugar_per_100g: 18 }, { category, name: "Sweet" });
-      await liveProduct({ sugar_per_100g: 18 }, { category: newCategory() });
+      await liveProduct(SWEET, { category, name: "Sweet" });
+      await liveProduct(SWEET, { category: newCategory() });
 
       const page = await products.catalog(user, { category });
       // Amma (BP) and Papa (diabetes); "You" has no profile, so isn't counted.
@@ -663,10 +676,10 @@ describe("household verdicts (integration)", () => {
       const { user } = await newHousehold();
       const category = newCategory();
       await liveProduct(
-        { sugar_per_100g: 1, sodium_per_100g: 10 },
+        { sugar_per_100g: 1, added_sugar_per_100g: 0, sodium_per_100g: 10 },
         { category, name: "Plain" }
       );
-      await liveProduct({ sugar_per_100g: 18 }, { category, name: "Sweet" });
+      await liveProduct(SWEET, { category, name: "Sweet" });
 
       const good = await products.catalog(user, {
         category,
@@ -689,7 +702,7 @@ describe("household verdicts (integration)", () => {
     it("answers only for the people being shopped for", async () => {
       const { user, ids } = await newHousehold();
       const category = newCategory();
-      await liveProduct({ sugar_per_100g: 18 }, { category, name: "Sweet" });
+      await liveProduct(SWEET, { category, name: "Sweet" });
 
       const forAmma = await products.catalog(user, {
         category,
@@ -989,13 +1002,14 @@ describe("household verdicts (integration)", () => {
   describe("label checks (no barcode)", () => {
     it("checks a label for the family, like a product but never in the catalog", async () => {
       const { user, ids } = await newHousehold();
+      // Filed under "sweets": WHO's confectionery limit, 6 g.
       const id = await readLabelCheck(user.userId, { sugar_per_100g: 38 });
       const result = await labelChecks.verdict(id, user.userId, "en");
       const papa = result.members.find((m) => m.member_id === ids.papa);
       assert.equal(papa?.verdict.severity, "red");
       assert.equal(
         papa?.verdict.reasons[0].rule_id,
-        "diabetic_sugar_escalation"
+        "diabetic_who_sugar_confectionery"
       );
       assert.deepEqual(
         [
