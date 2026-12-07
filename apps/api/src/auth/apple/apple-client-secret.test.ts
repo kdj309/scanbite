@@ -17,7 +17,7 @@ describe("buildAppleClientSecret", () => {
     const now = new Date("2026-10-08T10:00:00Z");
     const secret = await buildAppleClientSecret(
       { teamId: "TEAM123456", keyId: "KEY1234567", privateKey: pem },
-      "in.scanbite.app",
+      "app.scanbasket",
       now
     );
 
@@ -28,7 +28,7 @@ describe("buildAppleClientSecret", () => {
     const { payload } = await jwtVerify(secret, publicKey, {
       issuer: "TEAM123456",
       audience: "https://appleid.apple.com",
-      subject: "in.scanbite.app",
+      subject: "app.scanbasket",
       currentDate: now,
     });
     assert.equal(payload.exp! - payload.iat!, 300);

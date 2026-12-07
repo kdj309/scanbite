@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "ScanBite API",
+    "name": "ScanBasket API",
     "description": "Backend for a packaged-food label scanner (India). See apps/api/README.md for setup. \"Create anonymous account\" auto-captures the tokens and default member_id into collection variables — run those first.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },

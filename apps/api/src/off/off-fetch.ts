@@ -9,7 +9,7 @@ import type { OffProductFetch } from "./off-fetch.types";
 
 /** Identifies the app to OFF per their API usage guidelines, not an auth credential. */
 export const OFF_USER_AGENT =
-  "ScanBite/1.0 (+https://github.com/kdj309/scanbite)";
+  "ScanBasket/1.0 (+https://github.com/kdj309/scanbite)";
 
 const RETRY_PAUSE_MS = 30_000;
 

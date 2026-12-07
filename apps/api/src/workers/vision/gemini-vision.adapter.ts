@@ -36,7 +36,7 @@ export class GeminiVisionAdapter implements VisionPort {
       headers: {
         authorization: `Bearer ${apiKey}`,
         "HTTP-Referer": "https://github.com/kdj309/scanbite",
-        "X-Title": "ScanBite vision extraction",
+        "X-Title": "ScanBasket vision extraction",
       },
       providerLabel: `Gemini (OpenRouter, model=${model})`,
       buildBody: (prompt, photos) => ({

@@ -16,7 +16,7 @@ export const en = {
     body: "I read food labels so you don’t have to, and I check them for everyone you shop for.",
     setUp: "Let’s set up my family",
     justScan: "I’ll just scan for now",
-    signIn: "Used ScanBite before? Sign in",
+    signIn: "Used ScanBasket before? Sign in",
   },
   common: {
     couldntSave: "Couldn’t save. {{message}}",
@@ -249,7 +249,7 @@ export const en = {
       "We don’t know this one yet. Allow the camera to add it from its label.",
     scanAnother: "Scan another",
     lookupFailed: "Couldn’t look that up. {{message}}",
-    cameraTitle: "Let ScanBite use the camera",
+    cameraTitle: "Let ScanBasket use the camera",
     cameraBody: "It reads barcodes. Nothing is recorded.",
     allowCamera: "Allow camera",
     openSettings: "Open Settings",
@@ -300,7 +300,7 @@ export const en = {
     addedNew: "You added a new product!",
     onlyYou: "Only you will see this result, in your recent scans.",
     everyoneNext: "Everyone who scans it next gets the answer instantly.",
-    keepOpen: "Keep ScanBite open while it sends.",
+    keepOpen: "Keep ScanBasket open while it sends.",
     slow: "This is taking longer than usual. I’ll let you know when it’s ready.",
     keepShopping:
       "Keep shopping. I’ll show the result here as soon as it’s ready.",
@@ -414,7 +414,7 @@ export const en = {
     unreadTitle: "Couldn’t read the label",
     unreadLine: "The ingredients weren’t clear. Show me the whole label again?",
     scanLabelAgain: "Scan the label again",
-    howScanBiteDecides: "How ScanBite decides",
+    howWeDecide: "How ScanBasket decides",
     hide: "Hide",
     seeAll: "See all",
     checkedForYou: "Checked for you · {{checks}}",
@@ -507,6 +507,6 @@ export const en = {
     deleted: "Account deleted",
     allGone: "Everything you saved is gone.",
     startAgain: "Start again",
-    cantReach: "Can't reach ScanBite right now.",
+    cantReach: "Can't reach ScanBasket right now.",
   },
 } as const;

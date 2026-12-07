@@ -14,7 +14,7 @@ export const kn: Translations = {
     body: "ನಾನು ಆಹಾರದ ಲೇಬಲ್‌ಗಳನ್ನು ಓದುತ್ತೇನೆ, ನೀವು ಓದಬೇಕಿಲ್ಲ, ಮತ್ತು ನೀವು ಖರೀದಿಸುವ ಎಲ್ಲರಿಗಾಗಿ ಅವುಗಳನ್ನು ಪರಿಶೀಲಿಸುತ್ತೇನೆ.",
     setUp: "ನನ್ನ ಕುಟುಂಬವನ್ನು ಸೇರಿಸೋಣ",
     justScan: "ಈಗ ಸ್ಕ್ಯಾನ್ ಮಾತ್ರ ಮಾಡುತ್ತೇನೆ",
-    signIn: "ಮೊದಲು ScanBite ಬಳಸಿದ್ದೀರಾ? ಸೈನ್ ಇನ್ ಮಾಡಿ",
+    signIn: "ಮೊದಲು ScanBasket ಬಳಸಿದ್ದೀರಾ? ಸೈನ್ ಇನ್ ಮಾಡಿ",
   },
   common: {
     couldntSave: "ಉಳಿಸಲಾಗಲಿಲ್ಲ. {{message}}",
@@ -258,7 +258,7 @@ export const kn: Translations = {
       "ಇದು ನಮಗೆ ಇನ್ನೂ ಗೊತ್ತಿಲ್ಲ. ಲೇಬಲ್‌ನಿಂದ ಸೇರಿಸಲು ಕ್ಯಾಮರಾಗೆ ಅನುಮತಿಸಿ.",
     scanAnother: "ಇನ್ನೊಂದು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
     lookupFailed: "ಅದನ್ನು ಹುಡುಕಲಾಗಲಿಲ್ಲ. {{message}}",
-    cameraTitle: "ScanBite ಗೆ ಕ್ಯಾಮರಾ ಬಳಸಲು ಬಿಡಿ",
+    cameraTitle: "ScanBasket ಗೆ ಕ್ಯಾಮರಾ ಬಳಸಲು ಬಿಡಿ",
     cameraBody: "ಇದು ಬಾರ್‌ಕೋಡ್ ಓದುತ್ತದೆ. ಏನನ್ನೂ ರೆಕಾರ್ಡ್ ಮಾಡುವುದಿಲ್ಲ.",
     allowCamera: "ಕ್ಯಾಮರಾಗೆ ಅನುಮತಿಸಿ",
     openSettings: "ಸೆಟ್ಟಿಂಗ್ಸ್ ತೆರೆಯಿರಿ",
@@ -311,7 +311,7 @@ export const kn: Translations = {
     onlyYou:
       "ಈ ಫಲಿತಾಂಶ ನಿಮಗೆ ಮಾತ್ರ, ನಿಮ್ಮ ಇತ್ತೀಚಿನ ಸ್ಕ್ಯಾನ್‌ಗಳಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.",
     everyoneNext: "ಮುಂದೆ ಇದನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡುವ ಎಲ್ಲರಿಗೂ ತಕ್ಷಣ ಉತ್ತರ ಸಿಗುತ್ತದೆ.",
-    keepOpen: "ಕಳುಹಿಸುವಾಗ ScanBite ತೆರೆದಿಡಿ.",
+    keepOpen: "ಕಳುಹಿಸುವಾಗ ScanBasket ತೆರೆದಿಡಿ.",
     slow: "ಇದು ಸಾಮಾನ್ಯಕ್ಕಿಂತ ಹೆಚ್ಚು ಸಮಯ ತೆಗೆದುಕೊಳ್ಳುತ್ತಿದೆ. ಸಿದ್ಧವಾದಾಗ ತಿಳಿಸುತ್ತೇನೆ.",
     keepShopping:
       "ಖರೀದಿ ಮುಂದುವರಿಸಿ. ಸಿದ್ಧವಾದ ತಕ್ಷಣ ಫಲಿತಾಂಶ ಇಲ್ಲಿ ತೋರಿಸುತ್ತೇನೆ.",
@@ -431,7 +431,7 @@ export const kn: Translations = {
     unreadTitle: "ಲೇಬಲ್ ಓದಲಾಗಲಿಲ್ಲ",
     unreadLine: "ಪದಾರ್ಥಗಳು ಸ್ಪಷ್ಟವಾಗಿರಲಿಲ್ಲ. ಇಡೀ ಲೇಬಲ್ ಮತ್ತೆ ತೋರಿಸುವಿರಾ?",
     scanLabelAgain: "ಲೇಬಲ್ ಮತ್ತೆ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
-    howScanBiteDecides: "ScanBite ಹೇಗೆ ನಿರ್ಧರಿಸುತ್ತದೆ",
+    howWeDecide: "ScanBasket ಹೇಗೆ ನಿರ್ಧರಿಸುತ್ತದೆ",
     hide: "ಮರೆಮಾಡಿ",
     seeAll: "ಎಲ್ಲಾ ನೋಡಿ",
     checkedForYou: "ನಿಮಗಾಗಿ ಪರಿಶೀಲಿಸಲಾಗಿದೆ · {{checks}}",
@@ -525,6 +525,6 @@ export const kn: Translations = {
     deleted: "ಖಾತೆ ಅಳಿಸಲಾಗಿದೆ",
     allGone: "ನೀವು ಉಳಿಸಿದ್ದೆಲ್ಲವೂ ಅಳಿಸಲಾಗಿದೆ.",
     startAgain: "ಮತ್ತೆ ಪ್ರಾರಂಭಿಸಿ",
-    cantReach: "ಈಗ ScanBite ಅನ್ನು ತಲುಪಲಾಗುತ್ತಿಲ್ಲ.",
+    cantReach: "ಈಗ ScanBasket ಅನ್ನು ತಲುಪಲಾಗುತ್ತಿಲ್ಲ.",
   },
 };

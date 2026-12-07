@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
  * The full privacy policy, linked from the notice. To be published before
  * launch (roadmap: Before launch).
  */
-export const PRIVACY_POLICY_URL = "https://scanbite.in/privacy";
+export const PRIVACY_POLICY_URL = "https://scanbasket.app/privacy";
 
 const POINTS: readonly ConsentPoint[] = [
   { icon: "lock", text: "onlyFood" },

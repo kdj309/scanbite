@@ -1,4 +1,4 @@
-# ScanBite mobile
+# ScanBasket mobile
 
 Expo (SDK 57) app with Expo Router. Server data goes through TanStack Query;
 API types and validation come from `@foodscanner/shared`.

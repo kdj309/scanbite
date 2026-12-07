@@ -86,7 +86,7 @@ const baseEnvSchema = z.object({
     .string()
     .min(1)
     .default("google/gemini-3.5-flash-lite"),
-  // Amazon Associates India tag for buy links (e.g. "scanbite-21"). Empty =
+  // Amazon Associates India tag for buy links (e.g. "scanbasket-21"). Empty =
   // plain Amazon links, no commission. Never put a made-up value here: it
   // could be someone else's real tag.
   AMAZON_ASSOCIATE_TAG: z.string().min(1).optional(),

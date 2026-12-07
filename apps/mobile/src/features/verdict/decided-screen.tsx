@@ -90,7 +90,7 @@ export function DecidedScreen({
           style={styles.link}
         >
           <Text variant="label" color="brand">
-            {t("verdict2.howScanBiteDecides")}
+            {t("verdict2.howWeDecide")}
           </Text>
           <Icon name="chevronRight" size={16} color={colors.brandText} />
         </Pressable>

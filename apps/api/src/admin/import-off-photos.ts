@@ -62,7 +62,7 @@ const QUERY =
 const FIELDS =
   "code,product_name,brands,quantity,image_front_url,image_ingredients_url,image_nutrition_url";
 const PAGE_SIZE = 100;
-const UA = "ScanBite/1.0 (+https://github.com/kdj309/scanbite)";
+const UA = "ScanBasket/1.0 (+https://github.com/kdj309/scanbite)";
 const BARCODE = /^\d{8,14}$/;
 /**
  * Lowest read confidence that goes live by itself. The vision eval

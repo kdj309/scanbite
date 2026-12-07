@@ -61,17 +61,17 @@ describe("validateEnv", () => {
 
   it("requires the Apple signing key and encryption key when Apple sign-in is on", () => {
     assert.throws(() =>
-      validateEnv({ ...REQUIRED_BASE, APPLE_CLIENT_IDS: "in.scanbite.app" })
+      validateEnv({ ...REQUIRED_BASE, APPLE_CLIENT_IDS: "app.scanbasket" })
     );
     const env = validateEnv({
       ...REQUIRED_BASE,
-      APPLE_CLIENT_IDS: "in.scanbite.app",
+      APPLE_CLIENT_IDS: "app.scanbasket",
       APPLE_TEAM_ID: "TEAM",
       APPLE_KEY_ID: "KEY",
       APPLE_PRIVATE_KEY: "pem",
       TOKEN_ENCRYPTION_KEY: Buffer.alloc(32, 1).toString("base64"),
     });
-    assert.deepEqual(env.APPLE_CLIENT_IDS, ["in.scanbite.app"]);
+    assert.deepEqual(env.APPLE_CLIENT_IDS, ["app.scanbasket"]);
   });
 
   it("rejects an encryption key that isn't 32 bytes", () => {

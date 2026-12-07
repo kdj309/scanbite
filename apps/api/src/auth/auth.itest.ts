@@ -58,7 +58,7 @@ class FakeVerifier extends IdTokenVerifier {
     _rawNonce: string
   ): Promise<VerifiedIdentity> {
     return {
-      audience: "in.scanbite.app",
+      audience: "app.scanbasket",
       hostedDomain: null,
       email: null,
       emailVerified: false,
@@ -325,7 +325,7 @@ describe("auth (integration)", () => {
         decryptSecret(user!.apple_refresh_token_enc!, ENCRYPTION_KEY),
         "apple-refresh-for-code-name"
       );
-      assert.equal(user!.apple_client_id, "in.scanbite.app");
+      assert.equal(user!.apple_client_id, "app.scanbasket");
       const me = await accounts.me(signedIn.user.id);
       assert.equal(me.household_members[0].name, "Kartik");
     });
@@ -465,7 +465,7 @@ describe("auth (integration)", () => {
         apple.revoked.some(
           (r) =>
             r.token === "apple-refresh-for-code-del" &&
-            r.clientId === "in.scanbite.app"
+            r.clientId === "app.scanbasket"
         )
       );
       assert.ok(storage.deleted.includes("labels/del.jpg"));

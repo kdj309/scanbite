@@ -1,18 +1,18 @@
 {
   "expo": {
-    "name": "ScanBite",
+    "name": "ScanBasket",
     "slug": "scanbite",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "scanbite",
+    "scheme": "scanbasket",
     "userInterfaceStyle": "light",
     "ios": {
-      "bundleIdentifier": "in.scanbite.app",
+      "bundleIdentifier": "app.scanbasket",
       "icon": "./assets/images/icon.png"
     },
     "android": {
-      "package": "in.scanbite.app",
+      "package": "app.scanbasket",
       "adaptiveIcon": {
         "backgroundColor": "#3A6EC4",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -36,7 +36,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "ScanBite uses the camera to read barcodes and product labels.",
+          "cameraPermission": "ScanBasket uses the camera to read barcodes and product labels.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

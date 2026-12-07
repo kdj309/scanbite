@@ -10,7 +10,7 @@ import { api } from "@/api/client";
 import { i18n } from "./i18n";
 import { phoneLanguage } from "./languages";
 
-const KEY = "scanbite.language";
+const KEY = "scanbasket.language";
 
 export const languageQueryKey = ["language"] as const;
 

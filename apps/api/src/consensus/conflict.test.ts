@@ -15,7 +15,7 @@ import type { VersionSnapshot } from "./conflict.types";
 
 const live: VersionSnapshot = {
   name: "Fixture Oats",
-  brand: "ScanBite",
+  brand: "ScanBasket",
   nutrition: { sugar_per_100g: 20 },
   resolvedCanonicalIds: ["ing_sugar"],
   unresolvedRaw: [],
