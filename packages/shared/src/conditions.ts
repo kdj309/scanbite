@@ -18,9 +18,6 @@ export const healthConditionCodeSchema = z.enum([
   "dyslipidemia",
   "chronic_kidney_disease",
   "fatty_liver",
-  "gout",
-  "pcos",
-  "hypothyroidism",
 ]);
 
 export type HealthConditionCode = z.infer<typeof healthConditionCodeSchema>;
@@ -42,9 +39,6 @@ export const HEALTH_CONDITION_LABELS: Record<HealthConditionCode, string> = {
   dyslipidemia: "High cholesterol",
   chronic_kidney_disease: "Chronic kidney disease",
   fatty_liver: "Fatty liver",
-  gout: "Gout",
-  pcos: "PCOS",
-  hypothyroidism: "Hypothyroidism",
 };
 
 /** Everyday name, for tiles and chips. */
@@ -59,7 +53,4 @@ export const HEALTH_CONDITION_SHORT_LABELS: Record<
   dyslipidemia: "Cholesterol",
   chronic_kidney_disease: "Kidney",
   fatty_liver: "Fatty liver",
-  gout: "Gout",
-  pcos: "PCOS",
-  hypothyroidism: "Thyroid",
 };

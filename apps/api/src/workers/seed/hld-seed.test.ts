@@ -19,7 +19,7 @@ describe("HLD seed documents", () => {
     const byId = Object.fromEntries(
       HLD_RULE_SET_SEED.rules.map((rule) => [rule.id, rule])
     );
-    assert.equal(HLD_RULE_SET_SEED.version, "3");
+    assert.equal(HLD_RULE_SET_SEED.version, "4");
     assert.equal(byId.sugar_uk_fop?.operator, ">");
     assert.equal(byId.sugar_uk_fop?.threshold, 22.5);
     assert.equal(byId.sugar_uk_fop?.severity, "red");
@@ -67,19 +67,56 @@ describe("HLD seed documents", () => {
     assert.equal(byId.nova4?.severity, "yellow");
   });
 
-  it("seeds the HLD §7 diabetic example for solids and drinks", () => {
-    const [solid, liquid] = HLD_PERSONALIZATION_SEEDS;
-    assert.deepEqual(
-      [solid.condition, solid.field, solid.threshold, solid.applies_to],
-      ["diabetic", "sugar_per_100g", 15, "solid"]
+  it("holds sugar to WHO's 2026 limit for the kind of food", () => {
+    const byId = Object.fromEntries(
+      HLD_PERSONALIZATION_SEEDS.map((rule) => [rule.id, rule])
     );
+    const biscuits = byId.diabetic_who_sugar_fine_bakery;
     assert.deepEqual(
-      [liquid.condition, liquid.field, liquid.threshold, liquid.applies_to],
-      ["diabetic", "sugar_per_100ml", 7.5, "liquid"]
+      [biscuits?.field, biscuits?.threshold, biscuits?.applies_to],
+      ["sugar_per_100g", 6, "solid"]
     );
+    assert.ok(biscuits?.categories?.includes("biscuits and cakes"));
+    assert.equal(byId.diabetic_who_sugar_frozen_desserts?.threshold, 20);
+    assert.equal(
+      byId.diabetic_who_sugar_frozen_desserts?.applies_to,
+      "frozen_dessert"
+    );
+    // Products WHO's groups don't fit: ICMR's high added-sugar level.
+    const fallback = byId.diabetic_icmr_added_sugar_unknown?.categories ?? [];
+    for (const category of ["unknown", "legumes", "health drinks"]) {
+      assert.ok(fallback.includes(category), category);
+    }
+    assert.equal(byId.diabetic_icmr_added_sugar_unknown_liquid?.threshold, 2);
+    // The old 15 g line is gone.
+    assert.equal(byId.diabetic_sugar_escalation, undefined);
     for (const rule of HLD_PERSONALIZATION_SEEDS) {
       assert.equal(rule.effect, "escalate one level");
     }
+  });
+
+  it("checks fatty liver's sugar on drinks only", () => {
+    const liver = HLD_PERSONALIZATION_SEEDS.filter(
+      (rule) => rule.condition === "fatty_liver" && rule.field.includes("sugar")
+    );
+    assert.ok(liver.length > 0);
+    assert.ok(
+      liver.every((rule) =>
+        /juice|milk_drinks|flavoured_drinks|tea_coffee|plant_drinks/.test(
+          rule.id
+        )
+      )
+    );
+  });
+
+  it("flags vanaspati for cholesterol, heart and weight", () => {
+    const vanaspati = HLD_PERSONALIZATION_SEEDS.filter(
+      (rule) => rule.value === "hydrogenated_fat"
+    );
+    assert.deepEqual(
+      vanaspati.map((rule) => rule.condition),
+      ["dyslipidemia", "cardiovascular", "obesity"]
+    );
   });
 
   it("seeds the ICMR high-salt level for BP, heart and kidney disease", () => {

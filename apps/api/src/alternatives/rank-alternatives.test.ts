@@ -37,7 +37,7 @@ const context = (
     facts: withForm,
     ruleLabels,
     basePassed: passedRules(HLD_EXAMPLE_RULES, base, {
-      productForm: withForm.product_form,
+      facts: withForm,
       allIngredientsRecognised: true,
     }),
     rules: HLD_PERSONALIZATION_SEEDS,

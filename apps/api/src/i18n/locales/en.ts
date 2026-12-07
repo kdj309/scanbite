@@ -13,6 +13,8 @@ export const en = {
   facts: {
     sugar: { topic: "Sugar", inText: "sugar" },
     salt: { topic: "Salt", inText: "salt" },
+    saturatedFat: { topic: "Saturated fat", inText: "saturated fat" },
+    addedSugar: { topic: "Added sugar", inText: "added sugar" },
     additives: { topic: "Additives", inText: "additives" },
     processing: { topic: "Processing", inText: "how processed it is" },
   },
@@ -25,9 +27,6 @@ export const en = {
     dyslipidemia: "high cholesterol",
     chronic_kidney_disease: "chronic kidney disease",
     fatty_liver: "fatty liver",
-    gout: "gout",
-    pcos: "PCOS",
-    hypothyroidism: "hypothyroidism",
   },
   allergens: {
     peanuts: "Peanuts",

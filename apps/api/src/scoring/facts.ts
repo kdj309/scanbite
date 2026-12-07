@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import type { ProductVersion } from "../database/schemas/product-version.schema";
 import { shelfOf } from "../product-versions/shelves";
 import { dessertForm, type DessertForm } from "./dessert-groups";
+import { categoryFact } from "./who-food-groups";
 import type { VersionConfidence } from "./facts.types";
 
 /**
@@ -87,9 +88,37 @@ export function factsFromVersion(
     sugar_per_100g: reported.sugar_per_100g,
     additive_count: version.additive_count ?? nutrition.additive_count,
     nova_group: version.nova_group ?? nutrition.nova_group,
-    ingredient_category: ingredientCategories,
+    ingredient_category: [
+      ...ingredientCategories,
+      ...(madeWithHydrogenatedFat(version.ingredients)
+        ? [HYDROGENATED_FAT]
+        : []),
+    ],
+    // No list read: an ingredient rule's "not in it" can't be confirmed.
+    ingredients_listed: version.ingredients.length > 0,
     product_form: form,
+    category: categoryFact(version.category),
   };
+}
+
+/** The ingredient_category value for vanaspati / hydrogenated fat. */
+export const HYDROGENATED_FAT = "hydrogenated_fat";
+
+/**
+ * Vanaspati or (partially) hydrogenated oil or fat, as the label words it.
+ * Read from the printed text, not the resolved ingredient: "Vanaspati" is
+ * often unresolved, and hydrogenated palm oil already counts as palm oil.
+ * "Non-hydrogenated" and "fully hydrogenated" (no trans fat) don't count.
+ * ICMR–NIN 2024 says to avoid partially hydrogenated fats such as vanaspati.
+ */
+function madeWithHydrogenatedFat(
+  ingredients: LabelFields["ingredients"]
+): boolean {
+  // Each mention on its own: "non-hydrogenated palm oil, partially
+  // hydrogenated soybean oil" still has one.
+  return ingredients.some(({ raw }) =>
+    /\bvanaspati\b|(?<!\b(?:non|fully)[\s\-‐-―]*)\bhydrogenated\b/i.test(raw)
+  );
 }
 
 export function unresolvedIngredientNames(

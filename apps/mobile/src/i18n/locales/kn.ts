@@ -105,8 +105,6 @@ export const kn: Translations = {
       other: "ಉದಾ. ಅಜ್ಜಿ",
     },
     age: "ವಯಸ್ಸು (ವರ್ಷಗಳಲ್ಲಿ)",
-    moreConditions: "ಇನ್ನಷ್ಟು ಆರೋಗ್ಯ ಸಮಸ್ಯೆಗಳು ({{count}})",
-    fewerConditions: "ಕಡಿಮೆ ತೋರಿಸಿ",
     moreAllergies: "ಇನ್ನಷ್ಟು ಅಲರ್ಜಿಗಳು ({{count}})",
     fewerAllergies: "ಕಡಿಮೆ ತೋರಿಸಿ",
   },
@@ -121,9 +119,6 @@ export const kn: Translations = {
       long: "ದೀರ್ಘಕಾಲದ ಕಿಡ್ನಿ ಕಾಯಿಲೆ",
     },
     fatty_liver: { short: "ಫ್ಯಾಟಿ ಲಿವರ್", long: "ಫ್ಯಾಟಿ ಲಿವರ್" },
-    gout: { short: "ಗೌಟ್", long: "ಗೌಟ್" },
-    pcos: { short: "ಪಿಸಿಓಎಸ್", long: "ಪಿಸಿಓಎಸ್" },
-    hypothyroidism: { short: "ಥೈರಾಯ್ಡ್", long: "ಹೈಪೋಥೈರಾಯ್ಡಿಸಮ್" },
   },
   allergens: {
     peanuts: "ಕಡಲೆಕಾಯಿ",

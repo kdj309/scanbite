@@ -23,7 +23,7 @@ const context = (facts: Record<string, unknown>): ProductContext => {
       HLD_EXAMPLE_RULES.map((rule) => [rule.id, rule.label ?? ""])
     ),
     basePassed: passedRules(HLD_EXAMPLE_RULES, base, {
-      productForm: "solid",
+      facts: { product_form: "solid" },
       allIngredientsRecognised: true,
     }),
     rules: HLD_PERSONALIZATION_SEEDS,
@@ -38,10 +38,10 @@ const member = (
 
 describe("catalogEntry", () => {
   it("rings every member and puts the worst one's main reason on the chip", () => {
-    const entry = catalogEntry(context({ sugar_per_100g: 18 }), [
-      member("amma", ["hypertensive"]),
-      member("papa", ["diabetic"]),
-    ]);
+    const entry = catalogEntry(
+      context({ category: "biscuits and cakes", sugar_per_100g: 18 }),
+      [member("amma", ["hypertensive"]), member("papa", ["diabetic"])]
+    );
     assert.deepEqual(entry.overall, { severity: "red", member_id: "papa" });
     assert.deepEqual(entry.members, [
       { member_id: "amma", severity: "yellow" },
@@ -50,7 +50,7 @@ describe("catalogEntry", () => {
     assert.deepEqual(entry.main_reason, {
       kind: "flag",
       label: "Too sweet for diabetes",
-      rule_id: "diabetic_sugar_escalation",
+      rule_id: "diabetic_who_sugar_fine_bakery",
     });
   });
 
@@ -78,12 +78,14 @@ describe("catalogEntry", () => {
 
   it("explains a Caution that comes from something we couldn't check", () => {
     // No sugar value: Caution for a diabetic, and the chip says why.
-    const entry = catalogEntry(context({}), [member("papa", ["diabetic"])]);
+    const entry = catalogEntry(context({ category: "biscuits and cakes" }), [
+      member("papa", ["diabetic"]),
+    ]);
     assert.equal(entry.overall.severity, "yellow");
     assert.deepEqual(entry.main_reason, {
       kind: "unchecked",
       label: "Sugar not checked",
-      rule_id: "diabetic_sugar_escalation",
+      rule_id: "diabetic_who_sugar_fine_bakery",
     });
   });
 });

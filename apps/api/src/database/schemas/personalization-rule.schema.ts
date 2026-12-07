@@ -57,6 +57,11 @@ export class PersonalizationRule {
   /** Scopes this rule to solid or liquid products; omitted/"any" = both. */
   @Prop({ enum: PRODUCT_FORMS })
   applies_to?: ProductForm;
+
+  /** Scopes this rule to these stored categories (lower case); omitted =
+   *  every category. WHO sets limits per kind of food. */
+  @Prop({ type: [String], default: undefined })
+  categories?: string[];
 }
 
 export type PersonalizationRuleDocument = HydratedDocument<PersonalizationRule>;

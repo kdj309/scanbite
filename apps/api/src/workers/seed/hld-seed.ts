@@ -2,29 +2,23 @@ import {
   HLD_EXAMPLE_RULES,
   WHO_DESSERT_LIMITS,
 } from "../../scoring/hld-example-rules";
+import {
+  CONDITION_RULE_SEEDS,
+  type PersonalizationSeed,
+} from "./condition-rules";
 
 // Version 2 (2026-11-16): adds the WHO dessert limits. Version 3
 // (2026-11-26): the same limits, reasons in plain words with the number
 // ("More than 22.5 g sugar per 100 g: very high") instead of standard names
 // and years; sources stay in the explainers. A new version, not an edit, so
-// verdicts cached under an older one aren't reused.
+// verdicts cached under an older one aren't reused. Version 4
+// (2026-12-07): the dessert limits from WHO SEARO 2026, which replaced the
+// 2017 model (ice cream sugar 20 g, sodium 250 mg, saturated fat 3 g).
 export const HLD_RULE_SET_SEED = {
-  version: "3",
-  effective_from: new Date("2026-11-26T00:00:00.000Z"),
+  version: "4",
+  effective_from: new Date("2026-12-07T00:00:00.000Z"),
   effective_to: null as Date | null,
   rules: HLD_EXAMPLE_RULES,
-};
-
-// Condition rules version 2 (2026-11-26): plain-words messages, same limits.
-const DIABETIC_SUGAR_RULE = {
-  version: "2",
-  effective_from: new Date("2026-11-26T00:00:00.000Z"),
-  effective_to: null as Date | null,
-  condition: "diabetic" as const,
-  operator: ">" as const,
-  effect: "escalate one level" as const,
-  message: "Sugar this high needs care with diabetes",
-  label: "Too sweet for diabetes",
 };
 
 /**
@@ -94,31 +88,10 @@ const ICMR_SALT_RULES = SALT_CONDITIONS.flatMap(
   }
 );
 
-/** HLD §7 diabetic example, as a solid + drink pair like the base sugar
- *  rules. The drink threshold is half the solid one, the same halving UK
- *  front-of-pack uses for liquids (22.5 g -> 11.25 g). */
-export const HLD_PERSONALIZATION_SEEDS = [
-  {
-    ...DIABETIC_SUGAR_RULE,
-    id: "diabetic_sugar_escalation",
-    field: "sugar_per_100g",
-    threshold: 15,
-    applies_to: "solid" as const,
-  },
-  {
-    ...DIABETIC_SUGAR_RULE,
-    id: "diabetic_sugar_escalation_liquid",
-    field: "sugar_per_100ml",
-    threshold: 7.5,
-    applies_to: "liquid" as const,
-  },
+/** Condition rules: ICMR salt for BP, heart and kidneys, and the sugar
+ *  and fat rules (condition-rules.ts). The diabetes sugar rules that used
+ *  to be here are retired (RETIRED_CONDITION_RULE_IDS). */
+export const HLD_PERSONALIZATION_SEEDS: PersonalizationSeed[] = [
   ...ICMR_SALT_RULES,
-  // Ice cream and dairy desserts: over their WHO sugar limit.
-  ...WHO_DESSERT_LIMITS.map(({ form, sugar }) => ({
-    ...DIABETIC_SUGAR_RULE,
-    id: `diabetic_sugar_escalation_${form}`,
-    field: "sugar_per_100g",
-    threshold: sugar,
-    applies_to: form,
-  })),
+  ...CONDITION_RULE_SEEDS,
 ];

@@ -88,7 +88,7 @@ describe("householdVerdict", () => {
   it("takes the first member in household order on a tie", () => {
     const result = verdictFor([
       member("amma", ["hypertensive"]),
-      member("papa", ["gout"]),
+      member("papa", ["chronic_kidney_disease"]),
     ]);
     assert.deepEqual(result.overall, { severity: "yellow", member_id: "amma" });
   });
@@ -105,7 +105,10 @@ describe("householdVerdict", () => {
   it("lets an allergy alone drive the overall verdict", () => {
     // Not "Safe for everyone" when it contains peanuts for Amma.
     const result = verdictFor(
-      [member("papa", ["gout"]), member("amma", [], ["peanuts"])],
+      [
+        member("papa", ["chronic_kidney_disease"]),
+        member("amma", [], ["peanuts"]),
+      ],
       {
         findings: {
           peanuts: { presence: "contains", ingredient: "groundnut oil" },

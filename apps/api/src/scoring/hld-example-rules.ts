@@ -1,20 +1,33 @@
 import type { RuleInput } from "./evaluate-rules";
 
 /**
- * WHO Nutrient Profile Model for the South-East Asia Region (2017), groups
- * 7 and 8 (scoring/dessert-groups.ts): over a limit is "too high" for that
- * kind of dessert. Per 100 g, or per 100 ml as declared. Only sugar and
- * salt for now: WHO also sets fat (8 / 7 g) and energy (230 kcal), but the
- * catalogue import keeps only sugar and sodium, so every catalogue dessert
- * would read "fat not checked" (fat is deferred for all foods anyway).
+ * WHO South-East Asia Nutrient Profile Model (2026, replacing the 2017
+ * model), groups 7 and 8 (scoring/dessert-groups.ts): over a limit is "too
+ * high" for that kind of dessert. Per 100 g, or per 100 ml as declared.
+ * Sugar, salt and saturated fat; WHO also sets fat (8 g) and energy
+ * (230 kcal), not checked here (no other rule reads them). 2026 changed
+ * ice cream's sugar limit from 12 to 20 g and both groups' sodium from 100
+ * to 250 mg, and added saturated fat.
  */
 export const WHO_DESSERT_LIMITS = [
-  { form: "frozen_dessert" as const, name: "frozen desserts", sugar: 12 },
-  { form: "curded_dessert" as const, name: "curded dairy desserts", sugar: 6 },
+  {
+    form: "frozen_dessert" as const,
+    name: "frozen desserts",
+    sugar: 20,
+    sodium: 250,
+    saturatedFat: 3,
+  },
+  {
+    form: "curded_dessert" as const,
+    name: "curded dairy desserts",
+    sugar: 6,
+    sodium: 250,
+    saturatedFat: 3,
+  },
 ];
 
 const WHO_DESSERT_RULES: RuleInput[] = WHO_DESSERT_LIMITS.flatMap(
-  ({ form, name, sugar }) => {
+  ({ form, name, sugar, sodium, saturatedFat }) => {
     const limit = (what: string) =>
       `More than ${what} per 100 g: over the WHO limit for ${name}`;
     return [
@@ -33,9 +46,19 @@ const WHO_DESSERT_RULES: RuleInput[] = WHO_DESSERT_LIMITS.flatMap(
         label: "High salt",
         field: "sodium_per_100g",
         operator: ">" as const,
-        threshold: 100,
+        threshold: sodium,
         severity: "yellow" as const,
-        reason: limit("100 mg sodium"),
+        reason: limit(`${sodium} mg sodium`),
+        applies_to: form,
+      },
+      {
+        id: `who_${form}_saturated_fat`,
+        label: "High saturated fat",
+        field: "saturated_fat_per_100g",
+        operator: ">" as const,
+        threshold: saturatedFat,
+        severity: "yellow" as const,
+        reason: limit(`${saturatedFat} g saturated fat`),
         applies_to: form,
       },
     ];

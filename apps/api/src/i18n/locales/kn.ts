@@ -11,6 +11,11 @@ export const kn: Translations = {
   facts: {
     sugar: { topic: "ಸಕ್ಕರೆ", inText: "ಸಕ್ಕರೆ" },
     salt: { topic: "ಉಪ್ಪು", inText: "ಉಪ್ಪು" },
+    saturatedFat: {
+      topic: "ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬು",
+      inText: "ಸ್ಯಾಚುರೇಟೆಡ್ ಕೊಬ್ಬು",
+    },
+    addedSugar: { topic: "ಸೇರಿಸಿದ ಸಕ್ಕರೆ", inText: "ಸೇರಿಸಿದ ಸಕ್ಕರೆ" },
     additives: { topic: "ಸೇರ್ಪಡೆಗಳು", inText: "ಸೇರ್ಪಡೆಗಳು" },
     processing: { topic: "ಸಂಸ್ಕರಣೆ", inText: "ಇದು ಎಷ್ಟು ಸಂಸ್ಕರಿತ" },
   },
@@ -22,9 +27,6 @@ export const kn: Translations = {
     dyslipidemia: "ಅಧಿಕ ಕೊಲೆಸ್ಟ್ರಾಲ್",
     chronic_kidney_disease: "ದೀರ್ಘಕಾಲದ ಕಿಡ್ನಿ ಕಾಯಿಲೆ",
     fatty_liver: "ಫ್ಯಾಟಿ ಲಿವರ್",
-    gout: "ಗೌಟ್",
-    pcos: "ಪಿಸಿಓಎಸ್",
-    hypothyroidism: "ಹೈಪೋಥೈರಾಯ್ಡಿಸಮ್",
   },
   allergens: {
     peanuts: "ಕಡಲೆಕಾಯಿ",

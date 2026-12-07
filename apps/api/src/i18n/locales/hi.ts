@@ -11,6 +11,8 @@ export const hi: Translations = {
   facts: {
     sugar: { topic: "चीनी", inText: "चीनी" },
     salt: { topic: "नमक", inText: "नमक" },
+    saturatedFat: { topic: "सैचुरेटेड फ़ैट", inText: "सैचुरेटेड फ़ैट" },
+    addedSugar: { topic: "मिलाई गई चीनी", inText: "मिलाई गई चीनी" },
     additives: { topic: "एडिटिव", inText: "एडिटिव" },
     processing: { topic: "प्रोसेसिंग", inText: "यह कितना प्रोसेस्ड है" },
   },
@@ -22,9 +24,6 @@ export const hi: Translations = {
     dyslipidemia: "हाई कोलेस्ट्रॉल",
     chronic_kidney_disease: "किडनी की पुरानी बीमारी",
     fatty_liver: "फैटी लिवर",
-    gout: "गाउट (गठिया)",
-    pcos: "पीसीओएस",
-    hypothyroidism: "हाइपोथायरॉइडिज़्म",
   },
   allergens: {
     peanuts: "मूँगफली",

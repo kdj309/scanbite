@@ -21,6 +21,7 @@ import {
   RuleSetDocument,
 } from "../../database/schemas/rule-set.schema";
 import { DEV_FIXTURE_BARCODE, DEV_FIXTURE_EXTRACTION } from "./dev-fixture";
+import { RETIRED_CONDITION_RULE_IDS, RETIRED_FROM } from "./condition-rules";
 import { HLD_PERSONALIZATION_SEEDS, HLD_RULE_SET_SEED } from "./hld-seed";
 
 @Injectable()
@@ -70,6 +71,14 @@ export class SeedService implements OnModuleInit {
       if (result.upsertedCount) {
         this.logger.log(`Seeded personalization rule ${rule.id}`);
       }
+    }
+    // Rules replaced by others end; their versions stay for old verdicts.
+    const retired = await this.personalizationRules.updateMany(
+      { id: { $in: RETIRED_CONDITION_RULE_IDS }, effective_to: null },
+      { $set: { effective_to: RETIRED_FROM } }
+    );
+    if (retired.modifiedCount) {
+      this.logger.log(`Retired ${retired.modifiedCount} personalization rules`);
     }
   }
 
