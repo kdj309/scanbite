@@ -35,6 +35,11 @@ const baseEnvSchema = z.object({
     .enum(["development", "test", "production"])
     .default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
+  // Express "trust proxy": which proxies may set X-Forwarded-For, so the
+  // per-IP rate limit sees the real client and not Caddy. Behind Caddy with
+  // the port published on 127.0.0.1 only: "loopback, uniquelocal" (Docker's
+  // bridge is a private range). Unset = no proxy (local dev).
+  TRUST_PROXY: z.string().min(1).optional(),
   MONGODB_URI: z.string().min(1),
   REDIS_URL: z.string().min(1),
   VERDICT_CACHE_TTL_SECONDS: z.coerce.number().int().positive().default(3600),

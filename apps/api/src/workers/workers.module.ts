@@ -14,6 +14,7 @@ import { ScansModule } from "../scans/scans.module";
 import { ScoringModule } from "../scoring/scoring.module";
 import { ExtractionPipeline } from "./extraction.pipeline";
 import { JobQueuesService } from "./job-queues.service";
+import { KEEP_DEAD_LETTERS, KEEP_FINISHED_JOBS } from "./job-retention";
 import { DlqProcessor } from "./processors/dlq.processor";
 import { ExtractionProcessor } from "./processors/extraction.processor";
 import { NotificationProcessor } from "./processors/notification.processor";
@@ -51,10 +52,10 @@ const processors: Provider[] = workerModeEnabled()
       }),
     }),
     BullModule.registerQueue(
-      { name: QUEUE_EXTRACTION },
-      { name: QUEUE_NOTIFICATION },
-      { name: QUEUE_PROMOTE },
-      { name: QUEUE_DLQ }
+      { name: QUEUE_EXTRACTION, defaultJobOptions: KEEP_FINISHED_JOBS },
+      { name: QUEUE_NOTIFICATION, defaultJobOptions: KEEP_FINISHED_JOBS },
+      { name: QUEUE_PROMOTE, defaultJobOptions: KEEP_FINISHED_JOBS },
+      { name: QUEUE_DLQ, defaultJobOptions: KEEP_DEAD_LETTERS }
     ),
     ScoringModule,
     ConsensusModule,
