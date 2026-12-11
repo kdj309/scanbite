@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.claude
+.agents
+.github
+apps/mobile
+docs
+scripts
+**/*.log
+.DS_Store

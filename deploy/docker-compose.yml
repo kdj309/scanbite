@@ -1,0 +1,61 @@
+# Production on the droplet: API + worker + a small Redis. Mongo is on Atlas,
+# photos in DigitalOcean Spaces. Settings come from deploy/.env (not in git).
+# See deploy/README.md.
+name: scanbasket
+
+x-app: &app
+  image: ghcr.io/kdj309/scanbasket-api:${IMAGE_TAG:-latest}
+  env_file: .env
+  restart: unless-stopped
+  depends_on:
+    redis:
+      condition: service_healthy
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  api:
+    <<: *app
+    environment:
+      REDIS_URL: redis://redis:6379
+      NODE_OPTIONS: --max-old-space-size=256
+    # Only Caddy on this machine can reach it.
+    ports:
+      - "127.0.0.1:3000:3000"
+    mem_limit: 450m
+
+  worker:
+    <<: *app
+    command: ["node", "dist/worker"]
+    environment:
+      REDIS_URL: redis://redis:6379
+      NODE_OPTIONS: --max-old-space-size=192
+    mem_limit: 320m
+
+  redis:
+    image: redis:7-alpine
+    # noeviction: BullMQ must never have queued jobs evicted.
+    command:
+      [
+        "redis-server",
+        "--maxmemory",
+        "64mb",
+        "--maxmemory-policy",
+        "noeviction",
+        "--appendonly",
+        "yes",
+      ]
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    # Headroom over maxmemory for the AOF rewrite fork.
+    mem_limit: 160m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  redis-data:
