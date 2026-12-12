@@ -50,7 +50,8 @@
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
     "dev": "expo start",
-    "test": "jest"
+    "test": "jest",
+    "eas-build-post-install": "pnpm --filter @foodscanner/shared build"
   },
   "private": true,
   "jest": {
