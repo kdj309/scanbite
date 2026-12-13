@@ -68,16 +68,25 @@ export const vegStatusSchema = z.enum(["veg", "non_veg", "unknown"]);
 export type VegStatus = z.infer<typeof vegStatusSchema>;
 export type DeclaredVeg = Exclude<VegStatus, "unknown">;
 
-// "Buy on Amazon / BigBasket": search links (the user picks the exact item).
+// "Buy on Amazon / Zepto": search links (the user picks the exact item).
 // `affiliate` = the link may earn us a commission, so the app must show the
 // store's required disclosure next to it. The app shows these only where
 // the design does (Safe verdicts, better options) — never ranking by them.
 export const buyLinkSchema = z.object({
-  store: z.enum(["amazon", "bigbasket"]),
+  store: z.enum(["amazon", "zepto"]),
   url: z.string().url(),
   affiliate: z.boolean(),
 });
 export type BuyLink = z.infer<typeof buyLinkSchema>;
+
+// Links to a store this app build doesn't know are dropped, not an error,
+// so changing stores on the server never breaks older app builds.
+const buyLinksSchema = z.array(z.unknown()).transform((links) =>
+  links.flatMap((link) => {
+    const parsed = buyLinkSchema.safeParse(link);
+    return parsed.success ? [parsed.data] : [];
+  })
+);
 
 export const productSummarySchema = z.object({
   name: z.string(),
@@ -104,7 +113,7 @@ export const productSummarySchema = z.object({
   // can't tell, so the app doesn't offer better options.
   shelf: z.string().nullable(),
   veg: vegStatusSchema,
-  buy_links: z.array(buyLinkSchema),
+  buy_links: buyLinksSchema,
 });
 export type ProductSummary = z.infer<typeof productSummarySchema>;
 

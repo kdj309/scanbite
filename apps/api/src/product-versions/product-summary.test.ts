@@ -170,7 +170,7 @@ describe("labelCheckSummary", () => {
     }).buy_links;
     assert.deepEqual(
       links.map((link) => link.store),
-      ["amazon", "bigbasket"]
+      ["amazon", "zepto"]
     );
     const amazon = new URL(links[0].url);
     assert.equal(
