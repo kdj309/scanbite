@@ -948,7 +948,7 @@ describe("household verdicts (integration)", () => {
         result.product.buy_links.map((link) => [link.store, link.affiliate]),
         [
           ["amazon", true],
-          ["bigbasket", false],
+          ["zepto", false],
         ]
       );
       assert.equal(result.product.veg, "veg");
@@ -1022,7 +1022,7 @@ describe("household verdicts (integration)", () => {
       // Store searches by brand and name; the app shows them only when Safe.
       assert.deepEqual(
         result.product.buy_links.map((link) => link.store),
-        ["amazon", "bigbasket"]
+        ["amazon", "zepto"]
       );
     });
 

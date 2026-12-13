@@ -314,7 +314,7 @@ function VegMark({ veg }: VegMarkProps) {
 
 export const STORE_NAMES: Record<BuyLink["store"], string> = {
   amazon: "Amazon",
-  bigbasket: "BigBasket",
+  zepto: "Zepto",
 };
 
 /** Flagged: better options. Safe: where to buy, with the disclosure. */

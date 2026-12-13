@@ -36,8 +36,8 @@ export function buyLinks(
 
 /**
  * The "Buy on" buttons, in display order. Adding or swapping a store is a
- * row here (plus its name in the shared buyLinkSchema). BigBasket becomes
- * an affiliate link once we join a network such as Cuelinks.
+ * row here (plus its name in the shared buyLinkSchema and the app's
+ * STORE_NAMES).
  */
 const STORES: StoreSearch[] = [
   {
@@ -47,9 +47,9 @@ const STORES: StoreSearch[] = [
     tagParam: "tag",
   },
   {
-    store: "bigbasket",
-    searchUrl: "https://www.bigbasket.com/ps/",
-    queryParam: "q",
+    store: "zepto",
+    searchUrl: "https://www.zepto.com/search",
+    queryParam: "query",
   },
 ];
 
