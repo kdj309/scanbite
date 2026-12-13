@@ -9,11 +9,8 @@ import type { ConsentPoint, ConsentScreenProps } from "./consent.types";
 import { WhatWeSave } from "./what-we-save";
 import { useTranslation } from "react-i18next";
 
-/**
- * The full privacy policy, linked from the notice. To be published before
- * launch (roadmap: Before launch).
- */
-export const PRIVACY_POLICY_URL = "https://scanbasket.app/privacy";
+/** The full privacy policy (site/privacy), linked from the notice. */
+export const PRIVACY_POLICY_URL = "https://scanbasket.in/privacy/";
 
 const POINTS: readonly ConsentPoint[] = [
   { icon: "lock", text: "onlyFood" },
