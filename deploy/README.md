@@ -64,3 +64,29 @@ The catalogue, rule sets, personalization rules and explainers were copied
 from local into Atlas. `NODE_ENV=production` skips the dev seed. After
 changing explainer text, re-seed with
 `docker compose run --rm api node dist/admin/seed-rule-explainers.js`.
+
+## Website (scanbasket.in)
+
+The privacy policy and account-deletion pages are static files in `site/`,
+served by Caddy from `/var/www/scanbasket`. Google Play links to
+`/privacy/` and `/delete-account/`, and the app opens `/privacy/`.
+
+Upload from the repo root:
+
+```
+rsync -rlptv --delete --exclude .DS_Store -e "ssh -i ~/.ssh/do_droplet" site/ root@165.232.178.117:/var/www/scanbasket/
+```
+
+Caddy:
+
+```
+scanbasket.in {
+	root * /var/www/scanbasket
+	encode zstd gzip
+	file_server
+}
+
+www.scanbasket.in {
+	redir https://scanbasket.in{uri} permanent
+}
+```
