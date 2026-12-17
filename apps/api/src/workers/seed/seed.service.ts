@@ -111,7 +111,11 @@ export class SeedService implements OnModuleInit {
 
     // The one-live-per-barcode index must exist before two processes race
     // to create the fixture; index sync runs alongside this at boot.
-    await this.versions.init();
+    await this.versions.init().catch((error: unknown) => {
+      // e.g. an old dev DB with two live versions of one barcode: seed
+      // anyway; the duplicate-key guard below still applies.
+      this.logger.warn(`product_versions indexes: ${String(error)}`);
+    });
     const fixture = DEV_FIXTURE_EXTRACTION;
     // The API and worker may both seed at boot; the one-live-per-barcode
     // index lets only one of them create it.

@@ -55,6 +55,9 @@ jobs:
       - name: Test (api)
         run: pnpm --filter api test
 
+      - name: Test (mobile)
+        run: pnpm --filter @foodscanner/mobile test --ci
+
       - name: Integration test (api)
         run: pnpm --filter api test:integration
         env:

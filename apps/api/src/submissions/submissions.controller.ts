@@ -23,6 +23,7 @@ import { ZodValidationPipe } from "../common/zod-validation.pipe";
 import { memoryStorage } from "multer";
 import { LabelChecksService } from "./label-checks.service";
 import { SubmissionsService } from "./submissions.service";
+import { ObjectIdParam } from "../common/object-id.pipe";
 
 const photoUpload = FilesInterceptor("photos", MAX_SUBMISSION_PHOTOS, {
   storage: memoryStorage(),
@@ -81,12 +82,18 @@ export class SubmissionsController {
   }
 
   @Get("label-checks/:id")
-  getLabelCheck(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+  getLabelCheck(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ObjectIdParam) id: string
+  ) {
     return this.labelChecks.verdict(id, user.userId, user.language);
   }
 
   @Get("submissions/:id")
-  getStatus(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+  getStatus(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ObjectIdParam) id: string
+  ) {
     return this.submissions.getStatus(id, user.userId);
   }
 }

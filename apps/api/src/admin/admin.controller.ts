@@ -6,6 +6,7 @@ import {
 import { Roles } from "../auth/roles.decorator";
 import { ZodValidationPipe } from "../common/zod-validation.pipe";
 import { AdminService } from "./admin.service";
+import { ObjectIdParam } from "../common/object-id.pipe";
 
 @Controller("admin/unresolved-terms")
 @Roles("admin")
@@ -20,7 +21,7 @@ export class AdminController {
 
   @Post(":id/resolve")
   resolve(
-    @Param("id") id: string,
+    @Param("id", ObjectIdParam) id: string,
     @Body(new ZodValidationPipe(resolveUnresolvedTermRequestSchema))
     body: ResolveUnresolvedTermRequest
   ) {

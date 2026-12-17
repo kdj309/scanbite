@@ -1,12 +1,13 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { APP_GUARD } from "@nestjs/core";
+import { APP_FILTER, APP_GUARD } from "@nestjs/core";
 import { MongooseModule } from "@nestjs/mongoose";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { AdminModule } from "./admin/admin.module";
 import { AliasModule } from "./alias/alias.module";
 import { AuthModule } from "./auth/auth.module";
 import { AppThrottlerGuard } from "./common/app-throttler.guard";
+import { MongoExceptionFilter } from "./common/mongo-exception.filter";
 import { CommonModule } from "./common/common.module";
 import { type Env, validateEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
@@ -61,6 +62,7 @@ import { WorkersModule } from "./workers/workers.module";
       provide: APP_GUARD,
       useClass: AppThrottlerGuard,
     },
+    { provide: APP_FILTER, useClass: MongoExceptionFilter },
   ],
 })
 export class AppModule {}

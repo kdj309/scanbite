@@ -18,6 +18,7 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import type { RequestUser } from "../auth/auth.types";
 import { ZodValidationPipe } from "../common/zod-validation.pipe";
 import { ScansService } from "./scans.service";
+import { ObjectIdParam } from "../common/object-id.pipe";
 
 @Controller()
 export class ScansController {
@@ -35,7 +36,10 @@ export class ScansController {
   /** Removes a Recent scans row for good (the product stays in the catalog). */
   @Delete("scans/:id")
   @HttpCode(204)
-  remove(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+  remove(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ObjectIdParam) id: string
+  ) {
     return this.scans.remove(user, id);
   }
 
@@ -51,7 +55,7 @@ export class ScansController {
   @Get("household-members/:id/scans")
   listForMember(
     @CurrentUser() user: RequestUser,
-    @Param("id") id: string,
+    @Param("id", ObjectIdParam) id: string,
     @Query(new ZodValidationPipe(listScansQuerySchema)) query: ListScansQuery
   ) {
     return this.scans.listForMember(user, id, query);

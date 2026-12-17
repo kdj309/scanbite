@@ -8,6 +8,9 @@ import type { Env } from "./config/env";
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // On SIGTERM (every deploy) run onModuleDestroy: close Redis and let
+  // in-flight requests finish instead of being cut.
+  app.enableShutdownHooks();
   const config = app.get(ConfigService<Env, true>);
   const port = config.get("PORT", { infer: true });
   const trustProxy = config.get("TRUST_PROXY", { infer: true });

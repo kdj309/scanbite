@@ -157,9 +157,11 @@ export class SubmissionsService {
     }
     return {
       status: submission.status,
-      product_version_id: submission.product_version_id
-        ? String(submission.product_version_id)
-        : undefined,
+      // Set early as a retry checkpoint; only meaningful once read.
+      product_version_id:
+        submission.product_version_id && submission.status !== "processing"
+          ? String(submission.product_version_id)
+          : undefined,
     };
   }
 }
