@@ -17,7 +17,8 @@ export type IngredientStatus = "resolved" | "unresolved";
  */
 export type ProductVersionSource =
   "off" | "user_submission" | "manual_seed" | "off_photo";
-export type ProductVersionStatus = "live" | "pending" | "superseded";
+export type ProductVersionStatus =
+  "live" | "pending" | "superseded" | "rejected";
 
 @Schema({ _id: false })
 export class VersionIngredient {
@@ -79,7 +80,11 @@ export class ProductVersion {
   })
   source!: ProductVersionSource;
 
-  @Prop({ required: true, enum: ["live", "pending", "superseded"] })
+  // "rejected": an admin decided a pending photo read was wrong.
+  @Prop({
+    required: true,
+    enum: ["live", "pending", "superseded", "rejected"],
+  })
   status!: ProductVersionStatus;
 
   /** Front-of-pack photo from OFF; photo-added products have none (yet). */

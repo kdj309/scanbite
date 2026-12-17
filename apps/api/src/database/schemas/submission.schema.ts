@@ -96,6 +96,10 @@ export class Submission {
   @Prop({ type: Object, default: null })
   extraction!: ExtractionOutput | null;
 
+  /** Times the stuck-submission sweep has queued this one again. */
+  @Prop({ type: Number, default: 0 })
+  stuck_retries!: number;
+
   created_at!: Date;
   updated_at!: Date;
 }
@@ -105,6 +109,8 @@ export const SubmissionSchema = SchemaFactory.createForClass(Submission);
 
 // The same photos for a product are one submission, whoever sends them; a
 // label check's photos are only the same check for the same person.
+// The stuck-submission sweep: still processing, oldest update first.
+SubmissionSchema.index({ status: 1, updated_at: 1 });
 SubmissionSchema.index(
   { barcode: 1, photo_hash: 1 },
   { unique: true, partialFilterExpression: { barcode: { $type: "string" } } }

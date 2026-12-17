@@ -16,15 +16,18 @@ import { ExtractionPipeline } from "./extraction.pipeline";
 import { JobQueuesService } from "./job-queues.service";
 import { KEEP_DEAD_LETTERS, KEEP_FINISHED_JOBS } from "./job-retention";
 import { DlqProcessor } from "./processors/dlq.processor";
+import { MaintenanceProcessor } from "./processors/maintenance.processor";
 import { ExtractionProcessor } from "./processors/extraction.processor";
 import { NotificationProcessor } from "./processors/notification.processor";
 import { PromoteProcessor } from "./processors/promote.processor";
 import {
   QUEUE_DLQ,
   QUEUE_EXTRACTION,
+  QUEUE_MAINTENANCE,
   QUEUE_NOTIFICATION,
   QUEUE_PROMOTE,
 } from "./queue-names";
+import { StuckSubmissionSweeper } from "./stuck-submissions";
 import { bullmqConnection } from "./redis-connection";
 import { SeedService } from "./seed/seed.service";
 import { ClaudeVisionAdapter } from "./vision/claude-vision.adapter";
@@ -39,7 +42,13 @@ function workerModeEnabled(): boolean {
 }
 
 const processors: Provider[] = workerModeEnabled()
-  ? [ExtractionProcessor, NotificationProcessor, PromoteProcessor, DlqProcessor]
+  ? [
+      ExtractionProcessor,
+      NotificationProcessor,
+      PromoteProcessor,
+      DlqProcessor,
+      MaintenanceProcessor,
+    ]
   : [];
 
 @Global()
@@ -55,7 +64,8 @@ const processors: Provider[] = workerModeEnabled()
       { name: QUEUE_EXTRACTION, defaultJobOptions: KEEP_FINISHED_JOBS },
       { name: QUEUE_NOTIFICATION, defaultJobOptions: KEEP_FINISHED_JOBS },
       { name: QUEUE_PROMOTE, defaultJobOptions: KEEP_FINISHED_JOBS },
-      { name: QUEUE_DLQ, defaultJobOptions: KEEP_DEAD_LETTERS }
+      { name: QUEUE_DLQ, defaultJobOptions: KEEP_DEAD_LETTERS },
+      { name: QUEUE_MAINTENANCE, defaultJobOptions: KEEP_FINISHED_JOBS }
     ),
     ScoringModule,
     ConsensusModule,
@@ -66,6 +76,7 @@ const processors: Provider[] = workerModeEnabled()
   ],
   providers: [
     JobQueuesService,
+    StuckSubmissionSweeper,
     StubVisionAdapter,
     GeminiVisionAdapter,
     ClaudeVisionAdapter,

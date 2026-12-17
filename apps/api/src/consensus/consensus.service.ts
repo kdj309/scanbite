@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import type { ClientSession } from "mongoose";
 import { Connection, Model, Types } from "mongoose";
@@ -16,7 +21,7 @@ export type PromoteResult =
   | {
       promoted: false;
       productVersionId: string;
-      reason: "needs_review" | "superseded";
+      reason: "needs_review" | "superseded" | "rejected";
     };
 
 /** How sure the label read was; a version with no score counts as unsure. */
@@ -97,6 +102,33 @@ export class ConsensusService {
     }
   }
 
+  /**
+   * An admin approved a pending version: it goes live whatever its
+   * confidence, replacing the current live version. Retried once if a
+   * concurrent promotion of the barcode wins the race.
+   */
+  async promoteApproved(productVersionId: string): Promise<void> {
+    const attempt = async () => {
+      const version = await this.versions.findById(productVersionId).exec();
+      if (!version) throw new NotFoundException("Product version not found");
+      if (version.status !== "pending") {
+        throw new ConflictException(
+          `Version is ${version.status}, not pending`
+        );
+      }
+      const live = await this.versions
+        .findOne({ barcode: version.barcode, status: "live" })
+        .exec();
+      await this.promoteVersion(version, live);
+    };
+    try {
+      await attempt();
+    } catch (error) {
+      if (!isPromotionRace(error)) throw error;
+      await attempt();
+    }
+  }
+
   private async decideAndPromote(
     productVersionId: string
   ): Promise<PromoteResult> {
@@ -106,6 +138,10 @@ export class ConsensusService {
     }
     if (version.status === "live") {
       return { promoted: true, productVersionId };
+    }
+    if (version.status === "rejected") {
+      // An admin turned this read down while its promote job waited.
+      return { promoted: false, productVersionId, reason: "rejected" };
     }
     if (version.status === "superseded") {
       // Another submission already won the promotion race for this barcode;

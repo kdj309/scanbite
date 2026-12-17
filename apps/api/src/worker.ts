@@ -9,7 +9,9 @@ async function bootstrap() {
   // job in progress to finish, instead of abandoning it to be re-run (and
   // the vision read paid for again). docker-compose gives it 60 s.
   app.enableShutdownHooks();
-  Logger.log("Worker process started (extraction, notification, promote, DLQ)");
+  Logger.log(
+    "Worker process started (extraction, notification, promote, DLQ, maintenance)"
+  );
 }
 
 void bootstrap();

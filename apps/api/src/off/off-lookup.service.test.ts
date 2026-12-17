@@ -183,4 +183,18 @@ describe("OffLookupService limits", () => {
       );
       assert.equal((await off.lookup("8929999999999", "someone"))?.name, "x");
     }));
+
+  it("doesn't refuse someone who joins a lookup refused for its caller", () =>
+    atFixedMinute(async () => {
+      const off = new CountingLookup(countingCache());
+      for (let i = 0; i < OFF_CALLS_PER_USER_PER_MINUTE; i++) {
+        await off.lookup(`89300000${String(i).padStart(5, "0")}`, "script");
+      }
+      const [script, someone] = await Promise.allSettled([
+        off.lookup("8939999999999", "script"),
+        off.lookup("8939999999999", "someone"),
+      ]);
+      assert.equal(script.status, "rejected");
+      assert.equal(someone.status, "fulfilled");
+    }));
 });

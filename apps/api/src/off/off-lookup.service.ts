@@ -45,6 +45,15 @@ export const OFF_CALLS_PER_MINUTE = 60;
 export const OFF_CALLS_PER_USER_PER_MINUTE = 10;
 const OFF_BUDGET_PREFIX = "off:budget";
 
+const BUSY_MESSAGE = "Busy looking up products. Try again in a minute.";
+
+/** This caller used up their share of the OFF budget; others may not have. */
+class OwnShareUsedUp extends ServiceUnavailableException {
+  constructor() {
+    super(BUSY_MESSAGE);
+  }
+}
+
 @Injectable()
 export class OffLookupService {
   private readonly logger = new Logger(OffLookupService.name);
@@ -64,7 +73,15 @@ export class OffLookupService {
     // Registered before the cache read, so every concurrent lookup of
     // this barcode shares one call.
     const pending = this.inFlight.get(barcode);
-    if (pending) return pending;
+    if (pending) {
+      // If that lookup was refused for its caller's own share, this
+      // caller still has theirs: look it up for them.
+      return pending.catch((error: unknown) => {
+        if (error instanceof OwnShareUsedUp)
+          return this.lookup(barcode, userId);
+        throw error;
+      });
+    }
     const lookup = this.lookupOnce(barcode, userId).finally(() =>
       this.inFlight.delete(barcode)
     );
@@ -85,11 +102,12 @@ export class OffLookupService {
       return cached.found ? cached.extraction : null;
     }
 
-    if (!(await this.withinBudget(userId))) {
+    const budget = await this.withinBudget(userId);
+    if (budget !== "ok") {
       this.logger.warn(`OFF budget used up; not looking up ${barcode} now`);
-      throw new ServiceUnavailableException(
-        "Busy looking up products. Try again in a minute."
-      );
+      throw budget === "own_share"
+        ? new OwnShareUsedUp()
+        : new ServiceUnavailableException(BUSY_MESSAGE);
     }
     const result = await this.fetchFromOff(barcode);
     if (result.kind === "error") {
@@ -117,19 +135,21 @@ export class OffLookupService {
    * process through Redis, and against the asking account's share of it.
    * If Redis can't be reached the call goes ahead.
    */
-  private async withinBudget(userId: string | undefined): Promise<boolean> {
+  private async withinBudget(
+    userId: string | undefined
+  ): Promise<"ok" | "own_share" | "all"> {
     const minute = Math.floor(Date.now() / 60_000);
     try {
       if (userId) {
         const mine = await this.count(
           `${OFF_BUDGET_PREFIX}:user:${userId}:${minute}`
         );
-        if (mine > OFF_CALLS_PER_USER_PER_MINUTE) return false;
+        if (mine > OFF_CALLS_PER_USER_PER_MINUTE) return "own_share";
       }
       const all = await this.count(`${OFF_BUDGET_PREFIX}:${minute}`);
-      return all <= OFF_CALLS_PER_MINUTE;
+      return all <= OFF_CALLS_PER_MINUTE ? "ok" : "all";
     } catch {
-      return true;
+      return "ok";
     }
   }
 

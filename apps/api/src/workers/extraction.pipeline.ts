@@ -52,6 +52,10 @@ export class ExtractionPipeline {
     if (!submission) {
       throw new UnrecoverableError(`Submission ${submissionId} not found`);
     }
+    if (submission.status === "failed") {
+      // Given up on (sweep) or failed for good; a replay resets it first.
+      return;
+    }
     if (submission.status === "ready" || submission.status === "needs_review") {
       // Finished on an earlier attempt, maybe before its push was queued.
       // The notification job id makes this a no-op if it already was.
@@ -258,7 +262,20 @@ export class ExtractionPipeline {
     if (input.productVersionId) {
       submission.product_version_id = input.productVersionId;
     }
-    await submission.save();
+    // Only from "processing": if the sweep gave up on it meanwhile, that
+    // decision (and its push) stands.
+    const moved = await this.submissions
+      .updateOne(
+        { _id: submission._id, status: "processing" },
+        submission.getChanges()
+      )
+      .exec();
+    if (moved.modifiedCount !== 1) {
+      this.logger.warn(
+        `Submission ${String(submission._id)} was no longer processing; left as it is`
+      );
+      return;
+    }
     await this.notify(submission, input.event);
   }
 
@@ -277,15 +294,24 @@ export class ExtractionPipeline {
 export async function applyPromoteResult(
   input: ApplyPromoteResultInput
 ): Promise<void> {
+  const status = statusForPromoteResult(input.result);
+  // Only from "processing": a sweep give-up or an admin decision made
+  // while this job waited stands.
   const submission = await input.submissions
-    .findById(input.submissionId)
+    .findOneAndUpdate(
+      { _id: input.submissionId, status: "processing" },
+      { $set: { status } },
+      { new: true }
+    )
     .exec();
   if (!submission) {
-    throw new UnrecoverableError(`Submission ${input.submissionId} not found`);
+    if (!(await input.submissions.exists({ _id: input.submissionId }))) {
+      throw new UnrecoverableError(
+        `Submission ${input.submissionId} not found`
+      );
+    }
+    return;
   }
-  const status = statusForPromoteResult(input.result);
-  submission.status = status;
-  await submission.save();
   await input.queues.enqueueNotification({
     userId: String(submission.user_id),
     submissionId: submission.id as string,
@@ -298,9 +324,9 @@ export async function applyPromoteResult(
 // a different submission, so this one's outcome is "ready", not stuck pending.
 function statusForPromoteResult(
   result: PromoteResult
-): "ready" | "needs_review" {
-  if (result.promoted || result.reason !== "needs_review") {
+): "ready" | "needs_review" | "failed" {
+  if (result.promoted || result.reason === "superseded") {
     return "ready";
   }
-  return "needs_review";
+  return result.reason === "rejected" ? "failed" : "needs_review";
 }
