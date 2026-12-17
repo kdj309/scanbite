@@ -79,10 +79,17 @@ describe("verifying photo-read products (integration)", () => {
   const notified: string[] = [];
   const recorded: string[] = [];
   let read = READ;
+  let visionCalls = 0;
+  let failNextPromoteEnqueue = false;
   const pipeline = new ExtractionPipeline(
     submissions as never,
     versions as never,
-    { extract: async () => read },
+    {
+      extract: async () => {
+        visionCalls++;
+        return read;
+      },
+    },
     new ProductVersionIngestionService(
       productModel as never,
       versions as never,
@@ -94,6 +101,10 @@ describe("verifying photo-read products (integration)", () => {
     scoring,
     {
       enqueuePromote: async (job: { productVersionId: string }) => {
+        if (failNextPromoteEnqueue) {
+          failNextPromoteEnqueue = false;
+          throw new Error("redis blip");
+        }
         queued.push(job.productVersionId);
       },
       enqueueNotification: async (job: { event: string }) => {
@@ -135,7 +146,7 @@ describe("verifying photo-read products (integration)", () => {
 
   after(async () => {
     await dropTestDb();
-    await redis.client.quit();
+    await redis.onModuleDestroy();
   });
 
   it("records who sent the photos and starts out verifying", async () => {
@@ -204,5 +215,70 @@ describe("verifying photo-read products (integration)", () => {
         read = READ;
       }
     });
+  });
+
+  it("a retry after a failure past the vision read doesn't read or create again", async () => {
+    const barcode = "8900000000777";
+    const submission = await submissions.create({
+      barcode,
+      photo_hash: `hash-${seq++}`,
+      photo_keys: [`labels/${seq}.jpg`],
+      user_id: new Types.ObjectId(),
+    });
+    const callsBefore = visionCalls;
+    failNextPromoteEnqueue = true;
+
+    await assert.rejects(pipeline.processSubmission(submission.id as string));
+    await pipeline.processSubmission(submission.id as string); // the retry
+
+    assert.equal(visionCalls - callsBefore, 1);
+    assert.equal(await versions.countDocuments({ barcode }), 1);
+    const pending = await versions.findOne({ barcode }).orFail();
+    assert.deepEqual(queued.splice(0), [pending.id as string]);
+  });
+
+  it("re-queues the push of a submission that finished before its push was queued", async () => {
+    const submission = await submissions.create({
+      barcode: "8900000000778",
+      photo_hash: `hash-${seq++}`,
+      photo_keys: [`labels/${seq}.jpg`],
+      user_id: new Types.ObjectId(),
+      status: "ready",
+    });
+    notified.splice(0);
+    const callsBefore = visionCalls;
+    await pipeline.processSubmission(submission.id as string);
+    assert.deepEqual(notified, ["ready"]);
+    assert.equal(visionCalls, callsBefore);
+  });
+
+  it("a saved read with no nutrition table comes back unchanged", async () => {
+    const submission = await submissions.create({
+      barcode: "8900000000779",
+      photo_hash: `hash-${seq++}`,
+      photo_keys: [`labels/${seq}.jpg`],
+      user_id: new Types.ObjectId(),
+      extraction: { ...READ, nutrition: {} },
+    });
+    const reloaded = await submissions.findById(submission.id).orFail();
+    assert.deepEqual(reloaded.extraction?.nutrition, {});
+  });
+
+  it("a retry finishes its earlier pending version even if another went live meanwhile", async () => {
+    const barcode = "8900000000780";
+    const submission = await submissions.create({
+      barcode,
+      photo_hash: `hash-${seq++}`,
+      photo_keys: [`labels/${seq}.jpg`],
+      user_id: new Types.ObjectId(),
+    });
+    failNextPromoteEnqueue = true;
+    await assert.rejects(pipeline.processSubmission(submission.id as string));
+    const mine = await versions.findOne({ barcode }).orFail();
+
+    await submitPhotos(barcode, new Types.ObjectId()); // someone else's goes live
+    await pipeline.processSubmission(submission.id as string); // the retry
+
+    assert.deepEqual(queued.splice(0), [mine.id as string]);
   });
 });

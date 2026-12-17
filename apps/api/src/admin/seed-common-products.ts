@@ -216,7 +216,7 @@ async function main() {
   console.log(
     `\nDone. Seeded ${seeded}, skipped ${skipped} (of ${entries.length}).`
   );
-  await redisCache.client.quit();
+  await redisCache.onModuleDestroy();
   await mongoose.disconnect();
 }
 

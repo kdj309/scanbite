@@ -53,7 +53,19 @@ export class ExtractionProcessor extends WorkerHost {
       return;
     }
     await this.submissions
-      .updateOne({ _id: job.data.submissionId }, { $set: { status: "failed" } })
+      // Forget the checkpoints too: whatever runs this submission again
+      // (after a fix) reads the photos afresh and builds its version from
+      // that read, not from the earlier one.
+      .updateOne(
+        { _id: job.data.submissionId },
+        {
+          $set: {
+            status: "failed",
+            extraction: null,
+            product_version_id: null,
+          },
+        }
+      )
       .exec();
     const submission = await this.submissions
       .findById(job.data.submissionId)

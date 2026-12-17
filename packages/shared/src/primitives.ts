@@ -33,7 +33,8 @@ export const submissionStatusSchema = z.enum([
 export type SubmissionStatus = z.infer<typeof submissionStatusSchema>;
 
 export const isoDateTimeSchema = z.string().datetime({ offset: true });
-export const objectIdSchema = z.string().min(1);
+/** A MongoDB ObjectId as 24 hex characters. */
+export const objectIdSchema = z.string().regex(/^[a-f0-9]{24}$/i, "Invalid id");
 
 /** An array of `item` with no repeats (e.g. a member's conditions). */
 export function uniqueListOf<T extends z.ZodTypeAny>(item: T, message: string) {

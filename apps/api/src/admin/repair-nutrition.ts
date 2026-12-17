@@ -83,7 +83,7 @@ async function main() {
     `\n${repaired} of ${candidates.length} product versions needed repair` +
       (APPLY ? " — repaired." : " (dry run; pass --apply to repair).")
   );
-  await redis.client.quit();
+  await redis.onModuleDestroy();
   await mongoose.disconnect();
 }
 

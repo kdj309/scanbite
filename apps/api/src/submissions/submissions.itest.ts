@@ -67,7 +67,11 @@ describe("photo submissions (integration)", () => {
   const photos = (count: number) => {
     seq += 1;
     return Array.from({ length: count }, (_, i) => ({
-      buffer: Buffer.from(`photo ${seq}-${i}`),
+      // JPEG magic bytes, then something unique per photo.
+      buffer: Buffer.concat([
+        Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+        Buffer.from(`photo ${seq}-${i}`),
+      ]),
       mimetype: "image/jpeg",
       originalname: `frame${i}.jpg`,
     }));
@@ -144,6 +148,20 @@ describe("photo submissions (integration)", () => {
       same
     );
     assert.ok(await extraction.getJob(`extract-${submission_id}`));
+  });
+
+  it("refuses files that aren't images, whatever they're called", async () => {
+    const pdf = [
+      {
+        buffer: Buffer.from("%PDF-1.7 not a photo"),
+        mimetype: "image/jpeg",
+        originalname: "label.jpg",
+      },
+    ];
+    await assert.rejects(
+      service.create("8901234567890", user(), pdf),
+      /JPEG, PNG or WebP/
+    );
   });
 
   it("queues a label check (no barcode) like any upload", async () => {

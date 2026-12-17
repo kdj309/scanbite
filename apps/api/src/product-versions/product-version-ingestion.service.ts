@@ -78,6 +78,7 @@ export class ProductVersionIngestionService {
   ): Promise<ProductVersionDocument> {
     const product = await this.findOrCreateProduct(input.barcode);
     const pending = await this.versions.create({
+      ...(input._id ? { _id: input._id } : {}),
       product_id: product._id,
       barcode: input.barcode,
       name: input.name,

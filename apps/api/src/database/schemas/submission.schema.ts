@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
+import type { ExtractionOutput } from "../../workers/vision/extraction-output";
 import { HydratedDocument, SchemaTypes, Types } from "mongoose";
 import type { Serving } from "@foodscanner/shared";
 import {
@@ -44,6 +45,9 @@ const LabelFactsSchema = SchemaFactory.createForClass(LabelFacts);
 @Schema({
   collection: "submissions",
   timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+  // Keep empty objects: a saved vision read with no nutrition table
+  // (`nutrition: {}`) must come back exactly as it was read.
+  minimize: false,
 })
 export class Submission {
   /** null = a label check: a pack with no barcode, read for this user only. */
@@ -85,6 +89,17 @@ export class Submission {
   @Prop({ type: LabelFactsSchema, default: null })
   label_facts!: LabelFacts | null;
 
+  /**
+   * What the vision model read, saved as soon as it answers, so a retry of
+   * a later step (Mongo/Redis blip, redeploy) doesn't pay for the read again.
+   */
+  @Prop({ type: Object, default: null })
+  extraction!: ExtractionOutput | null;
+
+  /** Times the stuck-submission sweep has queued this one again. */
+  @Prop({ type: Number, default: 0 })
+  stuck_retries!: number;
+
   created_at!: Date;
   updated_at!: Date;
 }
@@ -94,6 +109,8 @@ export const SubmissionSchema = SchemaFactory.createForClass(Submission);
 
 // The same photos for a product are one submission, whoever sends them; a
 // label check's photos are only the same check for the same person.
+// The stuck-submission sweep: still processing, oldest update first.
+SubmissionSchema.index({ status: 1, updated_at: 1 });
 SubmissionSchema.index(
   { barcode: 1, photo_hash: 1 },
   { unique: true, partialFilterExpression: { barcode: { $type: "string" } } }

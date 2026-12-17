@@ -19,12 +19,14 @@ import { OptionalAuth, Public } from "./public.decorator";
 import { SessionService } from "./session.service";
 import { SocialSignInService } from "./social-sign-in.service";
 
-// Per IP (or per user when a token is sent), tighter than the global 60/min.
-// Creating/signing into accounts is what mass-account-creation targets.
-const SIGN_IN_LIMIT = { default: { limit: 5, ttl: 60_000 } };
+// Per IP (or per user when a token is sent). Indian mobile carriers put
+// many subscribers behind one public IP (carrier-grade NAT), so a per-IP
+// limit must leave room for real people opening the app at the same time;
+// it only bounds bulk account creation from one address.
+const SIGN_IN_LIMIT = { default: { limit: 20, ttl: 60_000 } };
 // Called routinely (refresh on every access-token expiry, logout, Apple's
-// low-volume notifications): more headroom, still bounded.
-const FREQUENT_LIMIT = { default: { limit: 30, ttl: 60_000 } };
+// low-volume notifications), and also per IP: more headroom, still bounded.
+const FREQUENT_LIMIT = { default: { limit: 120, ttl: 60_000 } };
 
 @Controller("auth")
 export class AuthController {

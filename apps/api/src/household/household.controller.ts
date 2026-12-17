@@ -18,6 +18,7 @@ import { CurrentUser } from "../auth/current-user.decorator";
 import type { RequestUser } from "../auth/auth.types";
 import { ZodValidationPipe } from "../common/zod-validation.pipe";
 import { HouseholdService } from "./household.service";
+import { ObjectIdParam } from "../common/object-id.pipe";
 
 @Controller("household-members")
 export class HouseholdController {
@@ -40,7 +41,7 @@ export class HouseholdController {
   @Patch(":id")
   update(
     @CurrentUser() user: RequestUser,
-    @Param("id") id: string,
+    @Param("id", ObjectIdParam) id: string,
     @Body(new ZodValidationPipe(updateHouseholdMemberRequestSchema))
     body: UpdateHouseholdMemberRequest
   ) {
@@ -49,7 +50,10 @@ export class HouseholdController {
 
   @Delete(":id")
   @HttpCode(204)
-  async remove(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+  async remove(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ObjectIdParam) id: string
+  ) {
     await this.household.deleteForUser(user.userId, id);
   }
 }

@@ -56,7 +56,7 @@ export class ScansService {
     const forMember = body.member_id
       ? await this.household.requireOwnedMember(user.userId, body.member_id)
       : null;
-    const version = await this.products.resolveLive(body.barcode);
+    const version = await this.products.resolveLive(body.barcode, user.userId);
     const verdict = version
       ? await this.householdVerdicts.forVersion(
           version,

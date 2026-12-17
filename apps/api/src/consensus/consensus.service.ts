@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from "@nestjs/common";
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/mongoose";
 import type { ClientSession } from "mongoose";
 import { Connection, Model, Types } from "mongoose";
@@ -16,7 +21,7 @@ export type PromoteResult =
   | {
       promoted: false;
       productVersionId: string;
-      reason: "needs_review" | "superseded";
+      reason: "needs_review" | "superseded" | "rejected";
     };
 
 /** How sure the label read was; a version with no score counts as unsure. */
@@ -45,6 +50,29 @@ function replacesNoResult(
   return fillsNoResult(packRead(live), read);
 }
 
+/** The live/pending state changed between our read and our write. */
+class PromotionRaceError extends Error {}
+
+/**
+ * Lost a race with a concurrent promotion of the same barcode: our
+ * conditional update matched nothing, the one-live-per-barcode index
+ * rejected us (11000), or the transaction hit a write conflict.
+ */
+function isPromotionRace(error: unknown): boolean {
+  if (error instanceof PromotionRaceError) return true;
+  const e = error as {
+    code?: number;
+    errorLabels?: string[];
+    hasErrorLabel?: (label: string) => boolean;
+  };
+  return (
+    e?.code === 11000 ||
+    e?.code === 112 ||
+    e?.hasErrorLabel?.("TransientTransactionError") === true ||
+    e?.errorLabels?.includes("TransientTransactionError") === true
+  );
+}
+
 @Injectable()
 export class ConsensusService {
   private readonly logger = new Logger(ConsensusService.name);
@@ -57,13 +85,63 @@ export class ConsensusService {
     private readonly products: Model<ProductDocument>
   ) {}
 
+  /**
+   * Promotes a pending version if eligible. If a concurrent promotion of
+   * the same barcode wins the race, the decision is made once more against
+   * the version that is now live (usually: leave this one for review).
+   */
   async promoteIfEligible(productVersionId: string): Promise<PromoteResult> {
+    try {
+      return await this.decideAndPromote(productVersionId);
+    } catch (error) {
+      if (!isPromotionRace(error)) throw error;
+      this.logger.log(
+        `Promotion of ${productVersionId} raced another; deciding again`
+      );
+      return this.decideAndPromote(productVersionId);
+    }
+  }
+
+  /**
+   * An admin approved a pending version: it goes live whatever its
+   * confidence, replacing the current live version. Retried once if a
+   * concurrent promotion of the barcode wins the race.
+   */
+  async promoteApproved(productVersionId: string): Promise<void> {
+    const attempt = async () => {
+      const version = await this.versions.findById(productVersionId).exec();
+      if (!version) throw new NotFoundException("Product version not found");
+      if (version.status !== "pending") {
+        throw new ConflictException(
+          `Version is ${version.status}, not pending`
+        );
+      }
+      const live = await this.versions
+        .findOne({ barcode: version.barcode, status: "live" })
+        .exec();
+      await this.promoteVersion(version, live);
+    };
+    try {
+      await attempt();
+    } catch (error) {
+      if (!isPromotionRace(error)) throw error;
+      await attempt();
+    }
+  }
+
+  private async decideAndPromote(
+    productVersionId: string
+  ): Promise<PromoteResult> {
     const version = await this.versions.findById(productVersionId).exec();
     if (!version) {
       throw new NotFoundException("Product version not found");
     }
     if (version.status === "live") {
       return { promoted: true, productVersionId };
+    }
+    if (version.status === "rejected") {
+      // An admin turned this read down while its promote job waited.
+      return { promoted: false, productVersionId, reason: "rejected" };
     }
     if (version.status === "superseded") {
       // Another submission already won the promotion race for this barcode;
@@ -103,6 +181,11 @@ export class ConsensusService {
     );
   }
 
+  /**
+   * Each write only applies if the state is still what we read: the old
+   * live version is still live and ours is still pending. Otherwise (or if
+   * the unique index rejects a second live version) the transaction aborts.
+   */
   private async applyPromotion(
     pending: ProductVersionDocument,
     live: ProductVersionDocument | null,
@@ -110,11 +193,39 @@ export class ConsensusService {
   ): Promise<void> {
     const opts = session ? { session } : {};
     if (live) {
-      live.status = "superseded";
-      await live.save(opts);
+      const superseded = await this.versions
+        .updateOne(
+          { _id: live._id, status: "live" },
+          { $set: { status: "superseded" } },
+          opts
+        )
+        .exec();
+      if (superseded.matchedCount !== 1) throw new PromotionRaceError();
     }
-    pending.status = "live";
-    await pending.save(opts);
+    try {
+      const promoted = await this.versions
+        .updateOne(
+          { _id: pending._id, status: "pending" },
+          { $set: { status: "live" } },
+          opts
+        )
+        .exec();
+      if (promoted.matchedCount !== 1) throw new PromotionRaceError();
+    } catch (error) {
+      // In a transaction the abort undoes the supersede. Without one (local
+      // single-node Mongo only), undo it here so the barcode keeps a live
+      // version.
+      if (!session && live) {
+        await this.versions
+          .updateOne(
+            { _id: live._id, status: "superseded" },
+            { $set: { status: "live" } }
+          )
+          .exec()
+          .catch(() => undefined);
+      }
+      throw error;
+    }
     await this.products
       .updateOne(
         { _id: pending.product_id },

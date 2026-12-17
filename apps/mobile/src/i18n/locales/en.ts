@@ -446,6 +446,13 @@ export const en = {
     anyPhone: "Your family will be here on any phone you sign in on.",
     google: "Continue with Google",
   },
+  signedOut: {
+    title: "You’ve been signed out",
+    hint: "Brings your family back if you backed up.",
+    startFresh: "Start fresh",
+    familyBack: "Your family is back",
+    goHome: "Go to Home",
+  },
   consent: {
     onlyFood: "Only to check your food",
     neverSold: "Never sold",

@@ -32,3 +32,6 @@ export interface GoogleButtonProps {
   onPress: () => void;
   loading: boolean;
 }
+
+/** What the signed-out screen shows: the choice, then (family back) done. */
+export type SignedOutStep = "choose" | "busy" | "back";

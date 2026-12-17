@@ -41,6 +41,29 @@ describe("JobQueuesService job ids", () => {
     assert.ok(ids.every((id) => !id?.includes(":")));
   });
 
+  it("gives each submission's push one id per event, so a retry can't send it twice", async () => {
+    const notification = fakeQueue();
+    const queues = new JobQueuesService(
+      fakeQueue() as never,
+      notification as never,
+      fakeQueue() as never,
+      fakeQueue() as never
+    );
+    const job = {
+      userId: "u1",
+      submissionId: "6ab7d04ffb5027914b128aed",
+      event: "ready" as const,
+    };
+    await queues.enqueueNotification(job);
+    await queues.enqueueNotification({ ...job, event: "needs_review" });
+
+    const ids = notification.added.map((j) => j.opts.jobId);
+    assert.deepEqual(ids, [
+      "notify-6ab7d04ffb5027914b128aed-ready",
+      "notify-6ab7d04ffb5027914b128aed-needs_review",
+    ]);
+  });
+
   it("joins parts with '-'", () => {
     assert.equal(dedupeJobId("a", "b", "c"), "a-b-c");
   });

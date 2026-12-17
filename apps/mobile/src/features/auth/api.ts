@@ -1,9 +1,12 @@
-import { authTokenResponseSchema } from "@foodscanner/shared";
+import { authTokenResponseSchema, meResponseSchema } from "@foodscanner/shared";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { api } from "@/api/client";
-import { saveTokens } from "@/api/token-store";
+import { api, signInWithoutSession } from "@/api/client";
+import { clearSignedOut, clearTokens, saveTokens } from "@/api/token-store";
 import { meQueryKey } from "@/features/consent/api";
-import { rememberSetupSeen } from "@/features/onboarding/setup-seen";
+import {
+  clearSetupSeen,
+  rememberSetupSeen,
+} from "@/features/onboarding/setup-seen";
 import { ignorePushError, refreshPushRegistration } from "@/features/push/push";
 import { signInWithGoogle } from "./google";
 
@@ -49,4 +52,55 @@ export function useGoogleSignIn() {
       await queryClient.invalidateQueries({ queryKey: meQueryKey });
     },
   });
+}
+
+/**
+ * "Continue with Google" on the signed-out screen. With no session to
+ * link to, the API returns the account already tied to this Google
+ * account, or a new, empty one. Resolves to whether a family came back
+ * (null when the person backs out of Google's sheet). The app itself
+ * comes back with `useLeaveSignedOut`.
+ */
+export function useSignBackIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const identity = await signInWithGoogle();
+      if (!identity) {
+        return null;
+      }
+      await signInWithoutSession("/auth/google", {
+        id_token: identity.idToken,
+        nonce: identity.nonce,
+      });
+      const me = await api("/me", meResponseSchema);
+      const familyBack = me.household_members.length > 0;
+      if (familyBack) {
+        await rememberSetupSeen(queryClient);
+      } else {
+        await clearSetupSeen();
+      }
+      await clearSignedOut();
+      return { familyBack };
+    },
+  });
+}
+
+/**
+ * Leaves the signed-out screen: dropping every query (the session too)
+ * opens the app again, on Home or, with no family, on setup. With no
+ * stored session that's a new anonymous account ("Start fresh").
+ */
+export function useLeaveSignedOut(): (startFresh: boolean) => Promise<void> {
+  const queryClient = useQueryClient();
+  return async (startFresh) => {
+    if (startFresh) {
+      // A Google sign-in that failed after saving its session (say, /me
+      // timed out) must not carry over: fresh means a new account.
+      await clearTokens();
+      await clearSetupSeen();
+      await clearSignedOut();
+    }
+    await queryClient.resetQueries();
+  };
 }

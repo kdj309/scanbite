@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { InjectQueue } from "@nestjs/bullmq";
-import { Queue } from "bullmq";
+import { Job, Queue } from "bullmq";
 import {
   deadLetterPayload,
   shouldMoveToDeadLetter,
@@ -74,16 +74,18 @@ export class JobQueuesService {
     return false;
   }
 
-  async enqueueExtraction(submissionId: string): Promise<void> {
+  /** @returns false if that submission's extraction is already in flight. */
+  async enqueueExtraction(submissionId: string): Promise<boolean> {
     const jobId = dedupeJobId(JOB_EXTRACT, submissionId);
     if (!(await this.clearFinishedJob(this.extraction, jobId))) {
-      return;
+      return false;
     }
     await this.extraction.add(
       JOB_EXTRACT,
       { submissionId } satisfies ExtractJobData,
       { jobId, ...EXTRACT_JOB_OPTS }
     );
+    return true;
   }
 
   async enqueuePromote(data: PromoteJobData): Promise<void> {
@@ -102,8 +104,14 @@ export class JobQueuesService {
     });
   }
 
+  /**
+   * One push per submission and event: the id dedupes the re-enqueue a
+   * retried job makes, so a user never gets the same push twice. Unlike
+   * extraction, a finished job is not cleared first — that is the point.
+   */
   async enqueueNotification(data: NotifyJobData): Promise<void> {
     await this.notification.add(JOB_NOTIFY, data, {
+      jobId: dedupeJobId(JOB_NOTIFY, data.submissionId, data.event),
       attempts: 3,
       backoff: { type: "exponential", delay: 1000 },
     });
@@ -121,6 +129,60 @@ export class JobQueuesService {
 
   async enqueueDeadLetter(payload: DeadLetterPayload): Promise<void> {
     await this.dlq.add(JOB_DEAD_LETTER, payload, { attempts: 1 });
+  }
+
+  /** The newest dead letters, up to `limit`. */
+  async deadLetters(limit = 100): Promise<Job<DeadLetterPayload>[]> {
+    // BullMQ pages each state separately; merge, then take the newest.
+    const jobs = (await this.dlq.getJobs(
+      ["completed", "failed", "waiting", "active", "delayed"],
+      0,
+      limit - 1
+    )) as Job<DeadLetterPayload>[];
+    return jobs.sort((a, b) => b.timestamp - a.timestamp).slice(0, limit);
+  }
+
+  /**
+   * Whether an extraction job, or the promote job for `versionId`, is
+   * still queued or running for this submission.
+   */
+  async jobInFlight(
+    submissionId: string,
+    versionId: string | null
+  ): Promise<boolean> {
+    const jobs = [
+      await this.extraction.getJob(dedupeJobId(JOB_EXTRACT, submissionId)),
+      versionId
+        ? await this.promote.getJob(
+            dedupeJobId(JOB_PROMOTE, submissionId, versionId)
+          )
+        : undefined,
+    ];
+    for (const job of jobs) {
+      if (!job) continue;
+      const state = await job.getState();
+      if (state !== "completed" && state !== "failed" && state !== "unknown") {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Forgets the pushes already sent for a submission, so a run started
+   * again (admin replay) can tell its person how it went this time.
+   */
+  async clearNotifications(submissionId: string): Promise<void> {
+    for (const event of ["ready", "needs_review", "failed"] as const) {
+      await this.clearFinishedJob(
+        this.notification,
+        dedupeJobId(JOB_NOTIFY, submissionId, event)
+      );
+    }
+  }
+
+  async deadLetter(id: string): Promise<Job<DeadLetterPayload> | undefined> {
+    return this.dlq.getJob(id);
   }
 
   async moveToDeadLetterIfExhausted(input: FailedJob): Promise<boolean> {

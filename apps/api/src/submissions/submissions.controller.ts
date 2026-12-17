@@ -23,10 +23,13 @@ import { ZodValidationPipe } from "../common/zod-validation.pipe";
 import { memoryStorage } from "multer";
 import { LabelChecksService } from "./label-checks.service";
 import { SubmissionsService } from "./submissions.service";
+import { ObjectIdParam } from "../common/object-id.pipe";
 
 const photoUpload = FilesInterceptor("photos", MAX_SUBMISSION_PHOTOS, {
   storage: memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  // The app sends 1280 px-wide JPEGs (a few hundred KB); 3 MB leaves room
+  // while capping what one request can hold in memory (5 photos, 15 MB).
+  limits: { fileSize: 3 * 1024 * 1024 },
 });
 
 @Controller()
@@ -81,12 +84,18 @@ export class SubmissionsController {
   }
 
   @Get("label-checks/:id")
-  getLabelCheck(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+  getLabelCheck(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ObjectIdParam) id: string
+  ) {
     return this.labelChecks.verdict(id, user.userId, user.language);
   }
 
   @Get("submissions/:id")
-  getStatus(@CurrentUser() user: RequestUser, @Param("id") id: string) {
+  getStatus(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ObjectIdParam) id: string
+  ) {
     return this.submissions.getStatus(id, user.userId);
   }
 }

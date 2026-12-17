@@ -176,7 +176,7 @@ describe("auth (integration)", () => {
 
   after(async () => {
     await dropTestDb();
-    await redis.client.quit();
+    await redis.onModuleDestroy();
   });
 
   describe("linking", () => {
@@ -481,15 +481,89 @@ describe("auth (integration)", () => {
       assert.ok((await sessions.refresh(first.refresh_token)).access_token);
     });
 
-    it("treats reuse after the grace window as theft and revokes every session", async () => {
+    it("treats a lost response as a retry however late, while the successor is unused", async () => {
       const account = await accounts.createAnonymous();
-      const next = await sessions.refresh(account.refresh_token);
+      await sessions.refresh(account.refresh_token); // response "lost"
       await refreshTokens.updateMany(
         { user_id: oid(account.user.id), revoked_reason: "rotated" },
-        { $set: { revoked_at: new Date(Date.now() - 5 * 60 * 1000) } }
+        { $set: { revoked_at: new Date(Date.now() - 10 * 60 * 1000) } }
+      );
+      const recovered = await sessions.refresh(account.refresh_token);
+      assert.equal(recovered.user.id, account.user.id);
+      // Only the newest pair stays valid, and it keeps working.
+      assert.ok((await sessions.refresh(recovered.refresh_token)).access_token);
+    });
+
+    it("retires the unused successor, but a phone holding it can still retry", async () => {
+      const account = await accounts.createAnonymous();
+      const first = await sessions.refresh(account.refresh_token);
+      await sessions.refresh(account.refresh_token); // supersedes `first`
+      const viaFirst = await sessions.refresh(first.refresh_token);
+      assert.equal(viaFirst.user.id, account.user.id);
+    });
+
+    it("treats reuse after a later token was presented as theft and revokes every session", async () => {
+      const account = await accounts.createAnonymous();
+      const next = await sessions.refresh(account.refresh_token);
+      const latest = await sessions.refresh(next.refresh_token); // successor used
+      await assert.rejects(sessions.refresh(account.refresh_token));
+      await assert.rejects(sessions.refresh(latest.refresh_token));
+      assert.equal(
+        await refreshTokens.countDocuments({
+          user_id: oid(account.user.id),
+          revoked_at: null,
+        }),
+        0
+      );
+    });
+
+    it("two refreshes at once: either response works, and no live token is left unlinked", async () => {
+      const account = await accounts.createAnonymous();
+      const [a, b] = await Promise.all([
+        sessions.refresh(account.refresh_token),
+        sessions.refresh(account.refresh_token),
+      ]);
+      assert.equal(
+        await refreshTokens.countDocuments({
+          user_id: oid(account.user.id),
+          revoked_at: null,
+        }),
+        1
+      );
+      // The phone keeps whichever response arrived last; both recover.
+      const viaA = await sessions.refresh(a.refresh_token);
+      assert.ok((await sessions.refresh(viaA.refresh_token)).access_token);
+      assert.ok(b.refresh_token);
+    });
+
+    it("logging out with a token a retry replaced ends the session", async () => {
+      const account = await accounts.createAnonymous();
+      const first = await sessions.refresh(account.refresh_token);
+      await sessions.refresh(account.refresh_token); // supersedes `first`
+      await sessions.logout(first.refresh_token);
+      assert.equal(
+        await refreshTokens.countDocuments({
+          user_id: oid(account.user.id),
+          revoked_at: null,
+        }),
+        0
       );
       await assert.rejects(sessions.refresh(account.refresh_token));
-      await assert.rejects(sessions.refresh(next.refresh_token));
+    });
+
+    it("keeps the 60 s rule for rows rotated before successor links existed", async () => {
+      const account = await accounts.createAnonymous();
+      await sessions.refresh(account.refresh_token);
+      await refreshTokens.updateMany(
+        { user_id: oid(account.user.id), revoked_reason: "rotated" },
+        {
+          $set: {
+            replaced_by: null,
+            revoked_at: new Date(Date.now() - 5 * 60 * 1000),
+          },
+        }
+      );
+      await assert.rejects(sessions.refresh(account.refresh_token));
     });
 
     it("logout ends just that session; a late refresh doesn't sign out other devices", async () => {

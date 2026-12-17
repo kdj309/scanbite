@@ -17,7 +17,8 @@ export type IngredientStatus = "resolved" | "unresolved";
  */
 export type ProductVersionSource =
   "off" | "user_submission" | "manual_seed" | "off_photo";
-export type ProductVersionStatus = "live" | "pending" | "superseded";
+export type ProductVersionStatus =
+  "live" | "pending" | "superseded" | "rejected";
 
 @Schema({ _id: false })
 export class VersionIngredient {
@@ -79,7 +80,11 @@ export class ProductVersion {
   })
   source!: ProductVersionSource;
 
-  @Prop({ required: true, enum: ["live", "pending", "superseded"] })
+  // "rejected": an admin decided a pending photo read was wrong.
+  @Prop({
+    required: true,
+    enum: ["live", "pending", "superseded", "rejected"],
+  })
   status!: ProductVersionStatus;
 
   /** Front-of-pack photo from OFF; photo-added products have none (yet). */
@@ -124,6 +129,16 @@ export const ProductVersionSchema =
 
 ProductVersionSchema.index({ product_id: 1, status: 1 });
 ProductVersionSchema.index({ barcode: 1, status: 1 });
+// At most one live version per barcode. Promotion relies on this: two
+// concurrent promotions can't both commit (see ConsensusService).
+ProductVersionSchema.index(
+  { barcode: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: "live" },
+    name: "one_live_per_barcode",
+  }
+);
 // Catalog search/filter (HLD §15) — the indexes above only serve
 // single-barcode lookups, not category/brand filter queries.
 ProductVersionSchema.index({ status: 1, category: 1 });
