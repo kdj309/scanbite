@@ -8,16 +8,24 @@ import {
 } from "react-native";
 import { signInAnonymously } from "@/api/client";
 import { API_BASE_URL } from "@/api/config";
-import { readTokens } from "@/api/token-store";
-import type { SessionProviderProps } from "./session.types";
+import { isSignedOut, readTokens } from "@/api/token-store";
+import { SignedOutScreen } from "@/features/auth/signed-out-screen";
+import { sessionQueryKey } from "./session-state";
+import type { SessionProviderProps, SessionState } from "./session.types";
 import { useTranslation } from "react-i18next";
 
-/** The stored session, or a new anonymous account on first open. */
-async function ensureSession(): Promise<true> {
+/**
+ * The stored session, or a new anonymous account on first open. Not after
+ * the API refused the session: then the person chooses first.
+ */
+async function ensureSession(): Promise<SessionState> {
+  if (await isSignedOut()) {
+    return "signed-out";
+  }
   if (!(await readTokens())) {
     await signInAnonymously();
   }
-  return true;
+  return "ready";
 }
 
 /**
@@ -27,13 +35,16 @@ async function ensureSession(): Promise<true> {
 export function SessionProvider({ children }: SessionProviderProps) {
   const { t } = useTranslation();
   const session = useQuery({
-    queryKey: ["session"],
+    queryKey: sessionQueryKey,
     queryFn: ensureSession,
     staleTime: Infinity,
     // Show "Try again" quickly; the user can retry themselves.
     retry: 1,
   });
 
+  if (session.data === "signed-out") {
+    return <SignedOutScreen />;
+  }
   if (session.isSuccess) {
     return children;
   }

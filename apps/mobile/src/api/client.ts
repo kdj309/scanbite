@@ -1,7 +1,11 @@
-import { authTokenResponseSchema } from "@foodscanner/shared";
+import {
+  type AuthTokenResponse,
+  authTokenResponseSchema,
+} from "@foodscanner/shared";
 import { API_BASE_URL } from "./config";
 import {
   clearTokens,
+  markSignedOut,
   readTokens,
   saveTokens,
   type StoredTokens,
@@ -84,12 +88,25 @@ async function errorMessage(response: Response): Promise<string> {
 }
 
 /** First open: a silent account, so the household is saved from the start. */
-export async function signInAnonymously(): Promise<StoredTokens> {
-  const response = await send("/auth/anonymous", { method: "POST" });
+export async function signInAnonymously(): Promise<void> {
+  await signInWithoutSession("/auth/anonymous");
+}
+
+/**
+ * A sign-in sent with no session (none stored, or the API refused it), so
+ * not through `api`; saves the new session.
+ */
+export async function signInWithoutSession(
+  path: string,
+  body?: unknown
+): Promise<AuthTokenResponse> {
+  const response = await send(path, { method: "POST", body });
   if (!response.ok) {
     throw new ApiError(response.status, await errorMessage(response));
   }
-  return saveTokens(authTokenResponseSchema.parse(await response.json()));
+  const session = authTokenResponseSchema.parse(await response.json());
+  await saveTokens(session);
+  return session;
 }
 
 let refreshing: Promise<StoredTokens> | null = null;
@@ -113,6 +130,9 @@ function refreshTokens(stale: StoredTokens): Promise<StoredTokens> {
       body: { refresh_token: current.refresh_token },
     });
     if (response.status === 401) {
+      // Recorded first: a crash in between must not leave a phone with
+      // neither a session nor the signed-out screen.
+      await markSignedOut();
       await clearTokens();
       throw new SessionExpiredError();
     }

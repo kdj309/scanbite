@@ -47,7 +47,7 @@ export async function rememberSetupSeen(
   queryClient.setQueryData(setupSeenQueryKey, true);
 }
 
-/** Development only: show setup again (the family stays saved). */
+/** Setup shows again on the next open: a new, empty account. */
 export function clearSetupSeen(): Promise<void> {
   return SecureStore.deleteItemAsync(KEY);
 }

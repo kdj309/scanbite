@@ -448,6 +448,13 @@ export const hi: Translations = {
     anyPhone: "जिस भी फ़ोन पर साइन इन करेंगे, आपका परिवार वहाँ होगा।",
     google: "Google से जारी रखें",
   },
+  signedOut: {
+    title: "आप साइन आउट हो गए हैं",
+    hint: "बैकअप लिया था, तो आपका परिवार वापस आ जाएगा।",
+    startFresh: "नए सिरे से शुरू करें",
+    familyBack: "आपका परिवार वापस आ गया",
+    goHome: "होम पर जाएँ",
+  },
   consent: {
     onlyFood: "सिर्फ़ आपका खाना जाँचने के लिए",
     neverSold: "कभी बेचा नहीं जाता",
