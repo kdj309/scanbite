@@ -94,10 +94,8 @@ export class OffLookupService {
     userId: string | undefined
   ): Promise<OffExtraction | null> {
     const cacheKey = `${OFF_LOOKUP_CACHE_PREFIX}:${barcode}`;
-    // A cache outage shouldn't stop a lookup; it just goes to OFF.
-    const cached = await this.cache
-      .getJson<CachedLookup>(cacheKey)
-      .catch(() => undefined);
+    // A cache outage reads as a miss (see getJson): it just goes to OFF.
+    const cached = await this.cache.getJson<CachedLookup>(cacheKey);
     if (cached) {
       return cached.found ? cached.extraction : null;
     }
@@ -120,13 +118,11 @@ export class OffLookupService {
       result.kind === "found"
         ? { found: true, extraction: result.extraction }
         : { found: false };
-    await this.cache
-      .setJson(
-        cacheKey,
-        toCache,
-        result.kind === "found" ? FOUND_TTL_SECONDS : NOT_FOUND_TTL_SECONDS
-      )
-      .catch(() => undefined);
+    await this.cache.setJson(
+      cacheKey,
+      toCache,
+      result.kind === "found" ? FOUND_TTL_SECONDS : NOT_FOUND_TTL_SECONDS
+    );
     return result.kind === "found" ? result.extraction : null;
   }
 
