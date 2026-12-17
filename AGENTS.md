@@ -10,4 +10,4 @@ Canonical roles use the same strings in the tracker: `needs-triage`, `needs-info
 
 ### Domain docs
 
-Multi-context: root `CONTEXT-MAP.md` points at per-package `CONTEXT.md` files; system-wide ADRs live in `docs/adr/`. See `docs/agents/domain.md`.
+System-wide decisions are recorded in `docs/adr/` (index in `docs/adr/README.md`). Start from the root `README.md` and each package's README. A `CONTEXT-MAP.md` and per-package `CONTEXT.md` glossaries don't exist yet; they're created when terms get settled. See `docs/agents/domain.md`.

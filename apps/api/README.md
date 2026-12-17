@@ -1,258 +1,202 @@
 # ScanBasket API
 
-Backend for a packaged-food label scanner (India). You scan or photograph a
-barcode, the API returns a green/yellow/red verdict with reasons, and the
-verdict is personalized against a household member's health conditions
-(diabetic, hypertensive, etc.).
+NestJS backend for ScanBasket. It looks products up by barcode, scores them
+against food rules and each household member's conditions and allergies, and
+reads label photos for products it doesn't know yet.
 
-NestJS + MongoDB + Redis + S3-compatible storage (MinIO locally), BullMQ for
-background jobs. One process runs the HTTP API; a second process (same
-codebase, `WORKER_MODE=true`) runs the queue workers.
-
-## Prerequisites
-
-- Node 22+, pnpm
-- Docker (for Mongo, Redis, MinIO)
+- **MongoDB** (Mongoose) stores products, versions, users, households, scans
+  and rule sets.
+- **Redis** holds the cache, rate-limit and Open Food Facts budget counters,
+  and the BullMQ job queues.
+- **S3-compatible storage** keeps label photos: MinIO locally, a private
+  DigitalOcean Space in production.
+- **Two processes from one codebase.** `main.ts` serves HTTP. `worker.ts`
+  sets `WORKER_MODE=true` and also runs the queue processors.
 
 ## Setup
 
+From the repo root:
+
 ```bash
 pnpm install
+cp .env.example .env                      # MinIO login for docker-compose
 cp apps/api/.env.example apps/api/.env
+pnpm compose:up
 ```
 
-Fill in `apps/api/.env`. For local dev the values matching the
-`docker-compose.yml` services are:
+`apps/api/.env` for local development:
 
 ```
+NODE_ENV=development
 MONGODB_URI=mongodb://127.0.0.1:27018/foodscanner
 REDIS_URL=redis://127.0.0.1:6379
-JWT_SECRET=<any long random string>
-JWT_EXPIRES_IN=7d
+JWT_SECRET=<any random string, 16+ characters>
+TOKEN_ENCRYPTION_KEY=<openssl rand -base64 32>
 S3_ENDPOINT=http://127.0.0.1:9000
-S3_ACCESS_KEY=<matches MINIO_ROOT_USER in docker-compose.yml>
-S3_SECRET_KEY=<matches MINIO_ROOT_PASSWORD in docker-compose.yml>
+S3_ACCESS_KEY=<MINIO_ROOT_USER from the root .env>
+S3_SECRET_KEY=<MINIO_ROOT_PASSWORD from the root .env>
 S3_BUCKET=foodscanner-labels
 S3_REGION=us-east-1
 S3_FORCE_PATH_STYLE=true
 ```
 
-Note the docker-compose Mongo is mapped to host port **27018**, not the
-default 27017 — that's deliberate, to avoid colliding with a Mongo you might
-already have running locally.
+Docker's Mongo listens on host port **27018**, so it doesn't clash with a
+local `mongod` on 27017. `src/config/env.ts` validates every setting at boot
+and fails with a clear message if one is missing or wrong. The settings you
+are most likely to change:
 
-Start the infra and the API:
+| Setting                                    | Default      | What it does                                                                                                                                                           |
+| ------------------------------------------ | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VISION_PROVIDER`                          | `stub`       | `stub` returns a canned read. `tiered` reads with Gemini through OpenRouter and escalates to Claude when unsure; it needs `OPENROUTER_API_KEY` and `ANTHROPIC_API_KEY` |
+| `PUSH_PROVIDER`                            | `noop`       | `noop` logs pushes. `expo` sends them; that needs FCM / APNs credentials in EAS                                                                                        |
+| `GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_IDS`    | empty        | Turn on Google / Apple sign-in. Empty means those routes answer 503                                                                                                    |
+| `ADMIN_EMAIL`                              | none         | Signing in with Google as this address gives the admin role                                                                                                            |
+| `JWT_EXPIRES_IN`, `REFRESH_TOKEN_TTL_DAYS` | `15m`, `180` | Access and refresh token lifetimes                                                                                                                                     |
+| `VERDICT_CACHE_TTL_SECONDS`                | `3600`       | How long a product's general verdict is cached                                                                                                                         |
+| `TRUST_PROXY`                              | unset        | Set only behind a reverse proxy (production)                                                                                                                           |
 
-```bash
-pnpm compose:up
-pnpm --filter api dev
-```
+`.env.example` has the rest: Apple keys, the Amazon associate tag, the
+Gemini model and the Expo access token.
 
-On boot in `development`, the API auto-seeds: the v1 rule set, one
-personalization rule (diabetic + high sugar), and a fixture product at
-barcode `8900000000000` — enough to try the whole flow with zero external
-data. Real product data (Open Food Facts India import, ~1,900 products) is a
-separate, one-time step — see [Seed scripts](#seed-scripts) below.
-
-To run the worker (extraction/promote/rescore/notification/DLQ processors),
-run a second process:
-
-```bash
-pnpm --filter api worker
-```
-
-(`worker.ts` sets `WORKER_MODE=true` itself before bootstrapping — same
-`AppModule`, it just also registers the queue processors. Running `dev`
-without this does not process any jobs; submissions will sit at
-`processing` forever.)
-
-## Trying it
-
-There's a Postman collection at `postman/ScanBasket-API.postman_collection.json`
-covering every route below — "Create anonymous account" auto-captures the
-tokens and default `member_id` into collection variables, so you can just run
-requests top to bottom after that. Or use curl:
-
-Health check (Mongo, Redis, S3 — all three are real dependencies now, not
-stubs):
+## Run
 
 ```bash
-curl http://localhost:3000/health
+pnpm --filter api dev       # API on http://localhost:3000, restarts on change
+pnpm --filter api worker    # the worker: needed for photo reads and pushes
 ```
 
-Create an account and grab a token (this is what the app does on first open):
+Without the worker, photo submissions stay "processing". The worker's
+10-minute sweep picks them up once it starts.
+
+When `NODE_ENV=development`, the API seeds what it needs to score on boot:
+the rule set, the personalization rules and a fixture product at barcode
+`8900000000000`. Real catalogue data comes from the scripts under
+[Admin scripts](#admin-scripts).
+
+## How a barcode is resolved
+
+1. **Our database.** If the barcode has a live product version, it is
+   scored and returned.
+2. **Open Food Facts.** On first sight the barcode is looked up on OFF
+   (`src/off`). Found products are stored as a live version with source
+   `off`. Lookups are cached, and calls are capped at 60 a minute in total
+   and 10 a minute per account.
+3. **Label photos.** Otherwise the app asks for photos
+   (`POST /v1/products/:barcode/submissions`). The worker reads them
+   (`src/workers`) and creates a pending version. That version goes live
+   automatically if nothing was live, if it fills a "no result", or if the
+   read's confidence is at least 0.9. Otherwise it waits for review.
+
+Verdicts come from rules stored as data (`rule_sets`, `src/scoring`), then a
+per-member layer for conditions and allergies (`src/personalization`).
+
+## Background jobs
+
+| Queue          | Job                                                                         |
+| -------------- | --------------------------------------------------------------------------- |
+| `extraction`   | Read a submission's photos, plan what to do, and create the pending version |
+| `promote`      | Decide whether a pending version goes live                                  |
+| `notification` | Send "ready / needs review / failed" pushes and check Expo receipts         |
+| `dlq`          | Jobs that used up their retries, kept 30 days                               |
+| `maintenance`  | Every 10 minutes: re-queue submissions stuck in "processing"                |
+
+Each step saves its progress on the submission (the vision read, the pending
+version's id). A retry or re-queue therefore doesn't pay for a second read or
+create a second version.
+
+## Routes
+
+Everything except `/health` is under `/v1` and needs
+`Authorization: Bearer <access token>`. The exceptions are
+`/auth/anonymous`, `/auth/refresh`, `/auth/logout` and Apple's server
+notifications. Google and Apple sign-in take the anonymous account's token,
+which lets them link to it.
+
+| Area      | Routes                                                                                                                                                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Auth      | `POST /auth/anonymous`, `/auth/google`, `/auth/apple`, `/auth/refresh`, `/auth/logout`, `/auth/apple/notifications`                                                                                                          |
+| Account   | `GET /me`, `DELETE /me`, `PUT /me/language`, `POST` / `DELETE /me/health-consent`                                                                                                                                            |
+| Household | `GET` / `POST /household-members`, `PATCH` / `DELETE /household-members/:id`, `GET /household-members/:id/scans`                                                                                                             |
+| Products  | `GET /products/:barcode`, `GET /products/:barcode/alternatives`, `GET /products` (catalogue by category), `GET /products/search`, `GET /categories`                                                                          |
+| Scans     | `POST /scans`, `GET /scans`, `DELETE /scans/:id`                                                                                                                                                                             |
+| Photos    | `POST /products/:barcode/submissions`, `GET /submissions/:id`, `POST /label-checks`, `GET /label-checks/:id`                                                                                                                 |
+| Push      | `PUT /devices`, `DELETE /devices/:token`                                                                                                                                                                                     |
+| Content   | `GET /rule-explainers`                                                                                                                                                                                                       |
+| Admin     | `GET /admin/unresolved-terms`, `POST /admin/unresolved-terms/:id/resolve`, `GET /admin/review-queue`, `POST /admin/review-queue/:id/approve` and `/reject`, `GET /admin/dead-letters`, `POST /admin/dead-letters/:id/replay` |
+| Health    | `GET /health` (Mongo, Redis, S3)                                                                                                                                                                                             |
+
+The Postman collection in `postman/` covers these routes. A quick try:
 
 ```bash
-curl -X POST http://localhost:3000/v1/auth/anonymous \
-  -H 'Content-Type: application/json' -d '{}'
+TOKEN=$(curl -s -X POST localhost:3000/v1/auth/anonymous \
+  -H 'Content-Type: application/json' -d '{}' | jq -r .access_token)
+curl localhost:3000/v1/products/8900000000000 -H "Authorization: Bearer $TOKEN"
 ```
 
-Every new account gets a default "self" household member automatically —
-you don't need a separate call for that. Use the `access_token` from the
-response as a bearer token for everything below. It lasts 15 minutes; swap
-the `refresh_token` for a new pair with `POST /v1/auth/refresh`.
+An unknown barcode returns `{"found": false}`, not a 404. Malformed ids
+return 400. Rate limits return 429. If OFF's budget is used up, the response
+is 503.
 
-Signing in with Google/Apple (`POST /v1/auth/google`, `/v1/auth/apple`) needs
-a real ID token from the phone's sign-in SDK plus the client IDs/keys in
-`.env` (see `.env.example`); without them those routes answer 503. There's no
-password sign-in. Admin access comes from signing in with Google as
-`ADMIN_EMAIL` (or setting `role: "admin"` on a user in Mongo).
+## Admin scripts
 
-Delete the account and everything tied to it:
+These are one-off data jobs in `src/admin/`, run from `apps/api` after
+`pnpm build`. Most of them do a dry run by default and only write with
+`--apply`. Each file's header says what it does and how to run it.
 
-```bash
-curl -X DELETE http://localhost:3000/v1/me -H "Authorization: Bearer $TOKEN"
-```
+| Script                      | What it does                                                                               |
+| --------------------------- | ------------------------------------------------------------------------------------------ |
+| `seed-rule-explainers`      | Upserts the reviewed "why this rule" content                                               |
+| `seed-common-products`      | Seeds ~20 common Indian products, tagged `manual_seed`                                     |
+| `import-off-photos`         | Reads label photos of popular OFF India products into pending versions, tagged `off_photo` |
+| `backfill-off-fields`       | Fills newer OFF fields (image, quantity, serving, allergens) on old imports                |
+| `refresh-off-nutrition`     | Re-reads OFF nutrition with the current mapper                                             |
+| `repair-nutrition`          | Fixes drinks stored as solids and physically impossible values                             |
+| `recategorise-off-desserts` | Re-files photo imports stored under the dessert shelf's name                               |
 
-Look up the seeded fixture product:
-
-```bash
-curl http://localhost:3000/v1/products/8900000000000 \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-The answer covers the whole household in one call: `members` holds each
-member's verdict (reasons ordered, main reason first) and `overall` the worst
-verdict among members with conditions plus whose it is. An unknown barcode
-returns `{"found": false}` rather than a 404 — that's the documented shape,
-not a bug.
-
-Submit label photos for a new/changed product — up to 5 (3 photos, or the 5
-frames the app picks from a short label video), each as a `photos` field
-(returns 202, processed async by the worker):
-
-```bash
-curl -X POST http://localhost:3000/v1/products/1234567890123/submissions \
-  -H "Authorization: Bearer $TOKEN" \
-  -F photos=@/path/to/ingredients.jpg -F photos=@/path/to/nutrition.jpg
-
-curl http://localhost:3000/v1/submissions/<id> \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-Status goes `processing` → `ready` (or `needs_review` / `failed`) once the
-worker picks it up — the worker process has to actually be running for this
-to move.
-
-Better options for a product the household shouldn't have — same category
-and form, Safe for everyone it isn't Safe for, best first, with chips like
-"70% less sugar" and buy links:
-
-```bash
-curl http://localhost:3000/v1/products/8901063029255/alternatives \
-  -H "Authorization: Bearer $TOKEN"
-```
-
-Scan a product the way the app's scanner does — one call that looks it up,
-records it for the household (add `"member_id"` for one person) and returns
-`{scan_id, result}` with the same verdict body as the lookup above — then
-list the household's recent scans:
-
-```bash
-curl -X POST http://localhost:3000/v1/scans \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"barcode":"8900000000000"}'
-
-curl "http://localhost:3000/v1/scans?limit=20" -H "Authorization: Bearer $TOKEN"
-```
-
-Register a phone for push notifications (the app does this on every open;
-`DELETE /v1/devices/<url-encoded token>` on logout):
-
-```bash
-curl -X PUT http://localhost:3000/v1/devices \
-  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -d '{"expo_push_token":"ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]","platform":"android"}'
-```
-
-When a photo submission finishes, the worker sends "<product> is ready ·
-Avoid for Papa" to the user's phones through the `notification` queue
-(retries with backoff, then dead-letter), and checks Expo's delivery
-receipts 15 minutes later to drop uninstalled phones. `PUSH_PROVIDER=noop`
-(the default) only logs; `expo` sends for real and needs FCM v1 / APNs
-credentials set up in EAS. Expo Go can't receive push (SDK 53+) — test with
-a development build.
-
-## Known limitations (current, not aspirational)
-
-- **Vision extraction is stubbed.** `VISION_PROVIDER=stub` returns a canned
-  extraction regardless of the actual photo. Real Qwen-VL / Claude wiring is
-  planned but not built yet — see the HLD §9 note on that decision still
-  being empirically unvalidated.
-- **Notifications are a no-op** (logged, not sent). No push/SMS provider is
-  wired up.
-- **Alias resolution layers 2 and 3** (similarity/embedding matching) are
-  interfaces only — always return no match. Only layer 1 (exact/alias-table
-  lookup) does real work today.
-- **Google/Apple sign-in can't be exercised locally** without real client
-  IDs and an ID token from a device; the linking logic is covered by unit
-  tests and the `smoke-auth` script instead.
-
-None of these are silent — they're either explicit stub classes or
-documented in `docs/designs/scanbite-implementation-progress.md`.
-
-## Seed scripts
-
-Everything here lives in `src/admin/` and is run directly with `tsc` (they
-don't go through Nest's DI):
-
-```bash
-pnpm exec tsc -p tsconfig.json
-node dist/admin/<script>.js
-```
-
-Actual data seeding/migration:
-
-- `seed.ts` — bulk-imports the Open Food Facts India seed collection into
-  `products`/`product_versions`/`ingredients`/`ingredient_aliases`. Reads
-  from a separate `off` database (`off_india_seed` collection) that has to
-  already exist — this is not something `docker-compose` sets up for you.
-- `deletebaddata.ts` — targeted re-seed for a specific past data bug
-  (nutrition values mis-parsed from a non-per-100g source).
-- `backfill-liquid-nutrition.ts` — additive backfill for products whose
-  sugar/sodium were reported per-100ml (drinks) rather than per-100g.
-
-Diagnostics (read-only unless noted, safe to run anytime):
-
-- `score-sample.ts` — runs the real evaluator against a handful of known
-  barcodes and prints the verdict + reasons.
-- `rule-impact.ts` — runs the active rule set against every live product and
-  reports severity distribution and per-rule fire counts.
-- `smoke-*.ts` — one per infrastructure piece (Redis cache, S3 storage,
-  personalization, scans, job queues, alias normalization). Each hits the
-  real local Mongo/Redis/MinIO and cleans up after itself. Useful after
-  touching that piece of infra to confirm it still actually works, not just
-  compiles.
+Scripts that read settings take them from `.env`, e.g.
+`node --env-file=.env dist/admin/import-off-photos.js`.
 
 ## Tests
 
 ```bash
-pnpm --filter api build
-pnpm --filter api test
+pnpm --filter api build                # tests run from dist/
+pnpm --filter api test                 # unit: *.test.ts, no services needed
+pnpm --filter api test:integration     # *.itest.ts: real Mongo and Redis
 ```
 
-Tests are plain `node --test` against compiled output — no separate test
-runner config. They cover pure logic (rules evaluation, conflict detection,
-personalization, alias resolution) with hand-built fakes, not a real
-database connection.
+Integration tests use `MONGODB_TEST_URI` (default
+`mongodb://127.0.0.1:27018/foodscanner_test`) and `REDIS_URL`. They cover
+the parts where the database is the point: one live version per barcode,
+token rotation, the extraction pipeline, the stuck-submission sweep and the
+admin review.
 
 ## Layout
 
 ```
 src/
-  auth/            anonymous + Google/Apple sign-in, refresh tokens, account
-                   deletion, Apple notifications, JWT guard, roles guard
-  household/       household member CRUD, ownership checks
-  products/        GET /products/:barcode — the read path
-  submissions/     photo upload -> extraction queue
-  scans/           scan recording, household recents
-  scoring/         rules-as-data evaluator, active rule set resolution
-  personalization/ per-member condition overlay on top of base scoring
-  alias/           ingredient text -> canonical ingredient resolution
-  consensus/       pending vs. live product version promotion
-  workers/         BullMQ processors, vision port + stub adapter, seed data
-  admin/           unresolved-ingredient triage API + one-off scripts
-  health/          /health — pings Mongo, Redis, and S3
-  common/          Redis cache, S3 storage, shared Mongo/error helpers
-  database/        Mongoose schemas
+  auth/              anonymous + Google/Apple sign-in, refresh-token rotation,
+                     account deletion, guards
+  household/         household members
+  products/          barcode lookup, search, categories
+  alternatives/      "better options" for a product
+  scans/             scan history; label checks (packs with no barcode)
+  submissions/       photo uploads
+  off/               Open Food Facts lookup, mapping, budget
+  product-versions/  creating versions from reads or imports
+  consensus/         pending → live promotion
+  scoring/           rules-as-data evaluator, WHO food groups
+  personalization/   per-member conditions on top of the base verdict
+  allergens/         allergen detection
+  alias/             ingredient text → canonical ingredient
+  rule-explainers/   "why this rule" content
+  devices/, push/    push tokens and sending
+  workers/           queue processors, vision adapters, sweep, dev seed
+  admin/             admin endpoints and one-off data scripts
+  health/            /health
+  i18n/              server-side text (en, hi, kn)
+  common/            Redis, S3, id/Mongo error handling, rate limits
+  database/          Mongoose schemas
+  config/            settings validation
 ```
+
+Decisions behind this shape are in [`docs/adr`](../../docs/adr).
