@@ -62,7 +62,7 @@ export class ProductsService {
     barcode: string,
     user: RequestUser
   ): Promise<ProductLookupResponse> {
-    const version = await this.resolveLive(barcode);
+    const version = await this.resolveLive(barcode, user.userId);
     if (!version) {
       return { found: false };
     }
@@ -76,8 +76,13 @@ export class ProductsService {
   }
 
   /** The live version, importing it from Open Food Facts on first sight. */
-  async resolveLive(barcode: string): Promise<ProductVersionDocument | null> {
-    return (await this.liveVersion(barcode)) ?? this.seedFromOff(barcode);
+  async resolveLive(
+    barcode: string,
+    userId?: string
+  ): Promise<ProductVersionDocument | null> {
+    return (
+      (await this.liveVersion(barcode)) ?? this.seedFromOff(barcode, userId)
+    );
   }
 
   /** Explore's chips: live products per category, biggest first. Same
@@ -272,9 +277,10 @@ export class ProductsService {
    * race concurrently, in which case we just surface whatever ended up live.
    */
   private async seedFromOff(
-    barcode: string
+    barcode: string,
+    userId?: string
   ): Promise<ProductVersionDocument | null> {
-    const extracted = await this.off.lookup(barcode);
+    const extracted = await this.off.lookup(barcode, userId);
     if (!extracted) {
       return null;
     }

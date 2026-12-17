@@ -36,12 +36,15 @@ describe("RedisThrottlerStorage (integration)", () => {
     );
   });
 
-  it("lets requests through if Redis is unreachable", async () => {
+  it("lets requests through at once if Redis is unreachable", async () => {
+    // Same options as RedisCacheService.failFastClient.
     const down = new Redis("redis://127.0.0.1:1", {
-      lazyConnect: true,
-      maxRetriesPerRequest: 0,
       enableOfflineQueue: false,
+      maxRetriesPerRequest: 0,
+      commandTimeout: 500,
     });
+    down.on("error", () => undefined);
+    const started = Date.now();
     const result = await new RedisThrottlerStorage(down).increment(
       "k",
       60_000,
@@ -50,6 +53,7 @@ describe("RedisThrottlerStorage (integration)", () => {
       "default"
     );
     assert.equal(result.isBlocked, false);
+    assert.ok(Date.now() - started < 1000, "must not wait for Redis");
     down.disconnect();
   });
 });

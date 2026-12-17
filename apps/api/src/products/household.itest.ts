@@ -268,7 +268,7 @@ describe("household verdicts (integration)", () => {
 
   after(async () => {
     await dropTestDb();
-    await redis.client.quit();
+    await redis.onModuleDestroy();
   });
 
   describe("product lookup", () => {

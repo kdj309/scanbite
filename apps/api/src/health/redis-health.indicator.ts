@@ -12,7 +12,9 @@ export class RedisHealthIndicator {
   async check(key: string) {
     const indicator = this.healthIndicatorService.check(key);
     try {
-      await this.redisCache.client.ping();
+      // Fail-fast client: with Redis down this reports "down" at once
+      // instead of the check hanging until the caller gives up.
+      await this.redisCache.failFastClient.ping();
       return indicator.up();
     } catch (error) {
       return indicator.down(

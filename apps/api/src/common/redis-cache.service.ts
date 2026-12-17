@@ -12,9 +12,24 @@ import type { Env } from "../config/env";
 @Injectable()
 export class RedisCacheService implements OnModuleDestroy {
   readonly client: Redis;
+  /**
+   * For checks that must not hold a request up when Redis is down (rate
+   * limits, the Open Food Facts budget): commands fail at once instead of
+   * queueing until Redis comes back, and the caller lets the request
+   * through.
+   */
+  readonly failFastClient: Redis;
 
   constructor(config: ConfigService<Env, true>) {
-    this.client = new Redis(config.get("REDIS_URL", { infer: true }));
+    const url = config.get("REDIS_URL", { infer: true });
+    this.client = new Redis(url);
+    this.failFastClient = new Redis(url, {
+      enableOfflineQueue: false,
+      maxRetriesPerRequest: 0,
+      commandTimeout: 500,
+    });
+    // Errors surface on each command; don't let reconnect noise crash.
+    this.failFastClient.on("error", () => undefined);
   }
 
   async getJson<T>(key: string): Promise<T | undefined> {
@@ -44,5 +59,6 @@ export class RedisCacheService implements OnModuleDestroy {
 
   async onModuleDestroy(): Promise<void> {
     await this.client.quit();
+    this.failFastClient.disconnect();
   }
 }

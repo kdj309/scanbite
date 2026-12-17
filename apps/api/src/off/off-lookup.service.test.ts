@@ -3,7 +3,11 @@ import { afterEach, describe, it } from "node:test";
 import { ServiceUnavailableException } from "@nestjs/common";
 import { RedisCacheService } from "../common/redis-cache.service";
 import type { OffExtraction } from "./off-extraction";
-import { OFF_CALLS_PER_MINUTE, OffLookupService } from "./off-lookup.service";
+import {
+  OFF_CALLS_PER_MINUTE,
+  OFF_CALLS_PER_USER_PER_MINUTE,
+  OffLookupService,
+} from "./off-lookup.service";
 import type { OffLookupResult } from "./off-lookup.types";
 
 function fakeCache(): RedisCacheService & { store: Map<string, unknown> } {
@@ -113,7 +117,7 @@ function countingCache(): RedisCacheService {
   return {
     getJson: async () => null,
     setJson: async () => undefined,
-    client: {
+    failFastClient: {
       incr: async (key: string) => {
         counters.set(key, (counters.get(key) ?? 0) + 1);
         return counters.get(key)!;
@@ -145,15 +149,38 @@ describe("OffLookupService limits", () => {
     assert.ok(results.every((r) => r?.name === "x"));
   });
 
-  it("refuses with 503 once the per-minute budget is used up", async () => {
-    const off = new CountingLookup(countingCache());
-    for (let i = 0; i < OFF_CALLS_PER_MINUTE; i++) {
-      await off.lookup(`89000000${String(i).padStart(5, "0")}`);
-    }
-    await assert.rejects(
-      off.lookup("8909999999999"),
-      ServiceUnavailableException
-    );
-    assert.equal(off.calls, OFF_CALLS_PER_MINUTE);
-  });
+  // A fixed clock, so the loop can't cross into the next minute's budget.
+  function atFixedMinute<T>(run: () => Promise<T>): Promise<T> {
+    const realNow = Date.now;
+    Date.now = () => 1_800_000_000_000;
+    return run().finally(() => {
+      Date.now = realNow;
+    });
+  }
+
+  it("refuses with 503 once the per-minute budget is used up", () =>
+    atFixedMinute(async () => {
+      const off = new CountingLookup(countingCache());
+      for (let i = 0; i < OFF_CALLS_PER_MINUTE; i++) {
+        await off.lookup(`89000000${String(i).padStart(5, "0")}`);
+      }
+      await assert.rejects(
+        off.lookup("8909999999999"),
+        ServiceUnavailableException
+      );
+      assert.equal(off.calls, OFF_CALLS_PER_MINUTE);
+    }));
+
+  it("caps one account's share so others can still look products up", () =>
+    atFixedMinute(async () => {
+      const off = new CountingLookup(countingCache());
+      for (let i = 0; i < OFF_CALLS_PER_USER_PER_MINUTE; i++) {
+        await off.lookup(`89100000${String(i).padStart(5, "0")}`, "script");
+      }
+      await assert.rejects(
+        off.lookup("8919999999999", "script"),
+        ServiceUnavailableException
+      );
+      assert.equal((await off.lookup("8929999999999", "someone"))?.name, "x");
+    }));
 });

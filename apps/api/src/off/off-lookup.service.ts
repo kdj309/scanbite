@@ -41,6 +41,8 @@ const NOT_FOUND_TTL_SECONDS = 6 * 60 * 60;
  * which would break first scans for everyone.
  */
 export const OFF_CALLS_PER_MINUTE = 60;
+/** One account's share, so a single script can't use up the budget. */
+export const OFF_CALLS_PER_USER_PER_MINUTE = 10;
 const OFF_BUDGET_PREFIX = "off:budget";
 
 @Injectable()
@@ -51,27 +53,39 @@ export class OffLookupService {
 
   constructor(private readonly cache: RedisCacheService) {}
 
-  async lookup(barcode: string): Promise<OffExtraction | null> {
-    const cacheKey = `${OFF_LOOKUP_CACHE_PREFIX}:${barcode}`;
-    const cached = await this.cache.getJson<CachedLookup>(cacheKey);
-    if (cached) {
-      return cached.found ? cached.extraction : null;
-    }
-
+  /**
+   * Open Food Facts' product for `barcode`, from the cache or OFF. `userId`
+   * is who asked, for their share of the per-minute budget.
+   */
+  async lookup(
+    barcode: string,
+    userId?: string
+  ): Promise<OffExtraction | null> {
+    // Registered before the cache read, so every concurrent lookup of
+    // this barcode shares one call.
     const pending = this.inFlight.get(barcode);
     if (pending) return pending;
-    const lookup = this.fetchAndCache(barcode, cacheKey).finally(() =>
+    const lookup = this.lookupOnce(barcode, userId).finally(() =>
       this.inFlight.delete(barcode)
     );
     this.inFlight.set(barcode, lookup);
     return lookup;
   }
 
-  private async fetchAndCache(
+  private async lookupOnce(
     barcode: string,
-    cacheKey: string
+    userId: string | undefined
   ): Promise<OffExtraction | null> {
-    if (!(await this.withinBudget())) {
+    const cacheKey = `${OFF_LOOKUP_CACHE_PREFIX}:${barcode}`;
+    // A cache outage shouldn't stop a lookup; it just goes to OFF.
+    const cached = await this.cache
+      .getJson<CachedLookup>(cacheKey)
+      .catch(() => undefined);
+    if (cached) {
+      return cached.found ? cached.extraction : null;
+    }
+
+    if (!(await this.withinBudget(userId))) {
       this.logger.warn(`OFF budget used up; not looking up ${barcode} now`);
       throw new ServiceUnavailableException(
         "Busy looking up products. Try again in a minute."
@@ -88,28 +102,42 @@ export class OffLookupService {
       result.kind === "found"
         ? { found: true, extraction: result.extraction }
         : { found: false };
-    await this.cache.setJson(
-      cacheKey,
-      toCache,
-      result.kind === "found" ? FOUND_TTL_SECONDS : NOT_FOUND_TTL_SECONDS
-    );
+    await this.cache
+      .setJson(
+        cacheKey,
+        toCache,
+        result.kind === "found" ? FOUND_TTL_SECONDS : NOT_FOUND_TTL_SECONDS
+      )
+      .catch(() => undefined);
     return result.kind === "found" ? result.extraction : null;
   }
 
   /**
    * Counts this call against the per-minute budget, shared by every API
-   * process through Redis. If Redis can't be reached the call goes ahead.
+   * process through Redis, and against the asking account's share of it.
+   * If Redis can't be reached the call goes ahead.
    */
-  private async withinBudget(): Promise<boolean> {
+  private async withinBudget(userId: string | undefined): Promise<boolean> {
     const minute = Math.floor(Date.now() / 60_000);
-    const key = `${OFF_BUDGET_PREFIX}:${minute}`;
     try {
-      const calls = await this.cache.client.incr(key);
-      if (calls === 1) await this.cache.client.expire(key, 120);
-      return calls <= OFF_CALLS_PER_MINUTE;
+      if (userId) {
+        const mine = await this.count(
+          `${OFF_BUDGET_PREFIX}:user:${userId}:${minute}`
+        );
+        if (mine > OFF_CALLS_PER_USER_PER_MINUTE) return false;
+      }
+      const all = await this.count(`${OFF_BUDGET_PREFIX}:${minute}`);
+      return all <= OFF_CALLS_PER_MINUTE;
     } catch {
       return true;
     }
+  }
+
+  private async count(key: string): Promise<number> {
+    const redis = this.cache.failFastClient;
+    const calls = await redis.incr(key);
+    if (calls === 1) await redis.expire(key, 120);
+    return calls;
   }
 
   /** OFF's product mapped to an extraction; null when OFF can't give one. */

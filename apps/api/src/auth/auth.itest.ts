@@ -176,7 +176,7 @@ describe("auth (integration)", () => {
 
   after(async () => {
     await dropTestDb();
-    await redis.client.quit();
+    await redis.onModuleDestroy();
   });
 
   describe("linking", () => {

@@ -181,7 +181,7 @@ describe("push notifications (integration)", () => {
 
   after(async () => {
     await dropTestDb();
-    await redis.client.quit();
+    await redis.onModuleDestroy();
   });
 
   describe("devices", () => {

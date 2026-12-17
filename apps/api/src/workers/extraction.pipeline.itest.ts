@@ -146,7 +146,7 @@ describe("verifying photo-read products (integration)", () => {
 
   after(async () => {
     await dropTestDb();
-    await redis.client.quit();
+    await redis.onModuleDestroy();
   });
 
   it("records who sent the photos and starts out verifying", async () => {

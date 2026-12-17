@@ -38,16 +38,13 @@ import { WorkersModule } from "./workers/workers.module";
         autoIndex: true,
       }),
     }),
-    // In-memory storage — fine for v1's single-instance deployment (§3's
-    // "monolith for v1" principle). Needs a shared (e.g. Redis-backed)
-    // ThrottlerStorage before this ever runs as more than one instance,
-    // or each instance tracks its own independent counters.
+    // Counters live in Redis (see RedisThrottlerStorage).
     ThrottlerModule.forRootAsync({
       imports: [CommonModule],
       inject: [RedisCacheService],
       useFactory: (redis: RedisCacheService) => ({
         throttlers: [{ name: "default", ttl: 60_000, limit: 60 }],
-        storage: new RedisThrottlerStorage(redis.client),
+        storage: new RedisThrottlerStorage(redis.failFastClient),
       }),
     }),
     CommonModule,

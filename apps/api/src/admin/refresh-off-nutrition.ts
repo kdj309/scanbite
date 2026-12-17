@@ -158,7 +158,7 @@ async function main() {
   try {
     await refresh(redis);
   } finally {
-    await redis?.client.quit();
+    await redis?.onModuleDestroy();
     await mongoose.disconnect();
   }
 }
