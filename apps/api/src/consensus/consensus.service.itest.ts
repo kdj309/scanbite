@@ -101,4 +101,47 @@ describe("replacing a live product that had no result (integration)", () => {
     const result = await consensus.promoteIfEligible(id);
     assert.equal(result.promoted, false);
   });
+
+  it("leaves exactly one live version when two first reads promote at once", async () => {
+    await versions.init(); // builds the one-live-per-barcode index
+    const product = await products.create({ barcode: BARCODE });
+    const pendingRead = () =>
+      versions.create({
+        product_id: product._id,
+        barcode: BARCODE,
+        category: "Salty snacks",
+        source: "off",
+        ...PACK,
+        ingredients: [INGREDIENT],
+        extraction_confidence: CLEAR_READ,
+        status: "pending",
+      });
+    const [a, b] = await Promise.all([pendingRead(), pendingRead()]);
+
+    const results = await Promise.all([
+      consensus.promoteIfEligible(a.id as string),
+      consensus.promoteIfEligible(b.id as string),
+    ]);
+
+    assert.ok(results.some((r) => r.promoted));
+    assert.equal(
+      await versions.countDocuments({ barcode: BARCODE, status: "live" }),
+      1
+    );
+  });
+
+  it("refuses a second live version for the same barcode", async () => {
+    await versions.init();
+    const product = await products.create({ barcode: BARCODE });
+    const live = {
+      product_id: product._id,
+      barcode: BARCODE,
+      category: "Salty snacks",
+      source: "off",
+      ...PACK,
+      status: "live",
+    };
+    await versions.create(live);
+    await assert.rejects(versions.create(live), { code: 11000 });
+  });
 });

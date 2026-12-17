@@ -53,7 +53,12 @@ export class ExtractionProcessor extends WorkerHost {
       return;
     }
     await this.submissions
-      .updateOne({ _id: job.data.submissionId }, { $set: { status: "failed" } })
+      // Forget the saved vision read too: whatever runs this submission
+      // again (after a fix) should read the photos afresh.
+      .updateOne(
+        { _id: job.data.submissionId },
+        { $set: { status: "failed", extraction: null } }
+      )
       .exec();
     const submission = await this.submissions
       .findById(job.data.submissionId)

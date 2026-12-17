@@ -6,6 +6,8 @@ import type { ProductVersionSource } from "../database/schemas/product-version.s
 import type { ResolvedIngredientRow } from "./product-version-ingestion.service";
 
 export type PendingVersionInput = {
+  /** Chosen by the caller when it must record the id before creating. */
+  _id?: Types.ObjectId;
   barcode: string;
   name: string;
   brand: string;

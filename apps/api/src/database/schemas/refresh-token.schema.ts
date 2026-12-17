@@ -3,6 +3,7 @@ import { HydratedDocument, SchemaTypes, Types } from "mongoose";
 
 export const REFRESH_REVOKED_REASONS = [
   "rotated",
+  "superseded",
   "logout",
   "reuse_detected",
   "signed_out",
@@ -13,10 +14,11 @@ export type RefreshRevokedReason = (typeof REFRESH_REVOKED_REASONS)[number];
  * One row per issued refresh token. Only a SHA-256 hash of the token is
  * stored, so a database leak can't be replayed as live sessions.
  *
- * Tokens are single-use: /auth/refresh revokes the presented one and issues
- * a successor. Re-presenting a token rotated within the last minute is a
- * retry and gets a fresh pair; any other reuse means it was copied, and
- * every session for that user is revoked.
+ * Tokens are single-use: /auth/refresh revokes the presented one and links
+ * it to its successor (replaced_by). A rotated token presented again is a
+ * retry (the phone never got the response) as long as nothing after it in
+ * that chain has been presented; once a later token has been used, the old
+ * one must have been copied, and every session for that user is revoked.
  */
 @Schema({
   collection: "refresh_tokens",
@@ -36,9 +38,10 @@ export class RefreshToken {
   revoked_at!: Date | null;
 
   /**
-   * Why it was revoked. "rotated" tokens get a short grace period on reuse
-   * (a lost response or two parallel refreshes is normal); any other reuse
-   * is treated as theft.
+   * Why it was revoked. "rotated": presented and exchanged for replaced_by.
+   * "superseded": never presented; a retry of an earlier token replaced it.
+   * Re-presenting either follows replaced_by (see SessionService.refresh);
+   * any other reason just fails.
    */
   @Prop({
     type: String,
@@ -46,6 +49,13 @@ export class RefreshToken {
     default: null,
   })
   revoked_reason!: RefreshRevokedReason | null;
+
+  /**
+   * The token issued in this one's place. Null on live tokens, and on rows
+   * rotated before this field existed (those keep the old 60 s grace rule).
+   */
+  @Prop({ type: SchemaTypes.ObjectId, default: null })
+  replaced_by!: Types.ObjectId | null;
 
   created_at!: Date;
 }

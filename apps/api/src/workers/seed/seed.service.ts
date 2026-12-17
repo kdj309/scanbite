@@ -109,23 +109,35 @@ export class SeedService implements OnModuleInit {
       return;
     }
 
+    // The one-live-per-barcode index must exist before two processes race
+    // to create the fixture; index sync runs alongside this at boot.
+    await this.versions.init();
     const fixture = DEV_FIXTURE_EXTRACTION;
-    const [version] = await this.versions.create([
-      {
-        product_id: product._id,
-        barcode: DEV_FIXTURE_BARCODE,
-        name: fixture.name,
-        brand: fixture.brand,
-        category: fixture.category,
-        ingredients: [],
-        nutrition: fixture.nutrition,
-        nova_group: fixture.nova_group,
-        additive_count: fixture.additive_count,
-        extraction_confidence: fixture.extraction_confidence,
-        source: "off",
-        status: "live",
-      },
-    ]);
+    // The API and worker may both seed at boot; the one-live-per-barcode
+    // index lets only one of them create it.
+    const created = await this.versions
+      .create([
+        {
+          product_id: product._id,
+          barcode: DEV_FIXTURE_BARCODE,
+          name: fixture.name,
+          brand: fixture.brand,
+          category: fixture.category,
+          ingredients: [],
+          nutrition: fixture.nutrition,
+          nova_group: fixture.nova_group,
+          additive_count: fixture.additive_count,
+          extraction_confidence: fixture.extraction_confidence,
+          source: "off",
+          status: "live",
+        },
+      ])
+      .catch((error: unknown) => {
+        if (isDuplicateKeyError(error)) return null;
+        throw error;
+      });
+    if (!created) return;
+    const [version] = created;
     product.current_version_id = version._id as Types.ObjectId;
     await product.save();
     this.logger.log(`Seeded fixture product barcode ${DEV_FIXTURE_BARCODE}`);

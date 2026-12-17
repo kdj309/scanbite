@@ -102,8 +102,14 @@ export class JobQueuesService {
     });
   }
 
+  /**
+   * One push per submission and event: the id dedupes the re-enqueue a
+   * retried job makes, so a user never gets the same push twice. Unlike
+   * extraction, a finished job is not cleared first — that is the point.
+   */
   async enqueueNotification(data: NotifyJobData): Promise<void> {
     await this.notification.add(JOB_NOTIFY, data, {
+      jobId: dedupeJobId(JOB_NOTIFY, data.submissionId, data.event),
       attempts: 3,
       backoff: { type: "exponential", delay: 1000 },
     });

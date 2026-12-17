@@ -1,4 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
+import type { ExtractionOutput } from "../../workers/vision/extraction-output";
 import { HydratedDocument, SchemaTypes, Types } from "mongoose";
 import type { Serving } from "@foodscanner/shared";
 import {
@@ -44,6 +45,9 @@ const LabelFactsSchema = SchemaFactory.createForClass(LabelFacts);
 @Schema({
   collection: "submissions",
   timestamps: { createdAt: "created_at", updatedAt: "updated_at" },
+  // Keep empty objects: a saved vision read with no nutrition table
+  // (`nutrition: {}`) must come back exactly as it was read.
+  minimize: false,
 })
 export class Submission {
   /** null = a label check: a pack with no barcode, read for this user only. */
@@ -84,6 +88,13 @@ export class Submission {
   /** Label checks only, once read. */
   @Prop({ type: LabelFactsSchema, default: null })
   label_facts!: LabelFacts | null;
+
+  /**
+   * What the vision model read, saved as soon as it answers, so a retry of
+   * a later step (Mongo/Redis blip, redeploy) doesn't pay for the read again.
+   */
+  @Prop({ type: Object, default: null })
+  extraction!: ExtractionOutput | null;
 
   created_at!: Date;
   updated_at!: Date;

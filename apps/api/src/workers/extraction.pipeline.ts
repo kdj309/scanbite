@@ -53,13 +53,13 @@ export class ExtractionPipeline {
       throw new UnrecoverableError(`Submission ${submissionId} not found`);
     }
     if (submission.status === "ready" || submission.status === "needs_review") {
+      // Finished on an earlier attempt, maybe before its push was queued.
+      // The notification job id makes this a no-op if it already was.
+      await this.notify(submission, submission.status);
       return;
     }
 
-    const extracted = await this.vision.extract({
-      barcode: submission.barcode ?? `label check ${submissionId}`,
-      photoKeys: submission.photo_keys,
-    });
+    const extracted = await this.readPhotos(submission);
     const ingredients = await this.ingestion.resolveIngredients(
       extracted.ingredients
     );
@@ -72,20 +72,11 @@ export class ExtractionPipeline {
     if (extracted.photo_consistency === "inconsistent") {
       // Confidently-extracted data from a mismatched photo set is worse than
       // low confidence on one product — always send to review, never promote.
-      const pending = await this.ingestion.createPendingVersion({
-        barcode: submission.barcode,
-        name: extracted.name,
-        brand: extracted.brand,
-        category: extracted.category,
-        ingredients,
-        nutrition: extracted.nutrition,
-        nova_group: extracted.nova_group,
-        additive_count: extracted.additive_count,
-        extraction_confidence: extracted.extraction_confidence,
-        source: "user_submission",
-        serving: extracted.serving,
-        submitted_by: submission.user_id,
-      });
+      const pending = await this.pendingVersionFor(
+        submission,
+        extracted,
+        ingredients
+      );
       await this.finishSubmission(submission, {
         status: "needs_review",
         productVersionId: pending._id as Types.ObjectId,
@@ -94,6 +85,17 @@ export class ExtractionPipeline {
       this.logger.log(
         `Submission ${submissionId} flagged needs_review: photos were inconsistent`
       );
+      return;
+    }
+
+    const earlier = await this.earlierPendingVersion(submission);
+    if (earlier) {
+      // An earlier attempt got as far as creating the version; finish that
+      // step rather than planning again (which could orphan it).
+      await this.queues.enqueuePromote({
+        productVersionId: earlier.id as string,
+        submissionId: submission.id as string,
+      });
       return;
     }
 
@@ -132,8 +134,66 @@ export class ExtractionPipeline {
       return;
     }
 
-    const pending = await this.ingestion.createPendingVersion({
-      barcode: submission.barcode,
+    const pending = await this.pendingVersionFor(
+      submission,
+      extracted,
+      ingredients
+    );
+    await this.queues.enqueuePromote({
+      productVersionId: pending.id as string,
+      submissionId: submission.id as string,
+    });
+    this.logger.log(
+      `Queued promote for submission ${submissionId} version ${pending.id as string}`
+    );
+  }
+
+  /** The vision read, from the submission if an earlier attempt got one. */
+  private async readPhotos(
+    submission: SubmissionDocument
+  ): Promise<ExtractionOutput> {
+    if (submission.extraction) {
+      return submission.extraction;
+    }
+    const extracted = await this.vision.extract({
+      barcode: submission.barcode ?? `label check ${submission.id as string}`,
+      photoKeys: submission.photo_keys,
+    });
+    submission.extraction = extracted;
+    await submission.save();
+    return extracted;
+  }
+
+  /** The pending version an earlier attempt of this job created, if any. */
+  private async earlierPendingVersion(
+    submission: SubmissionDocument
+  ): Promise<ProductVersionDocument | null> {
+    if (!submission.product_version_id) return null;
+    return this.versions
+      .findOne({ _id: submission.product_version_id, status: "pending" })
+      .exec();
+  }
+
+  /**
+   * This submission's pending version. Its id is saved on the submission
+   * before the version is created, so a retry after a failure at any point
+   * finds or creates that same version, never a second one.
+   */
+  private async pendingVersionFor(
+    submission: SubmissionDocument,
+    extracted: ExtractionOutput,
+    ingredients: ResolvedIngredientRow[]
+  ): Promise<ProductVersionDocument> {
+    if (!submission.product_version_id) {
+      submission.product_version_id = new Types.ObjectId();
+      await submission.save();
+    }
+    const id = submission.product_version_id;
+    const earlier = await this.versions.findById(id).exec();
+    if (earlier) return earlier;
+    return this.ingestion.createPendingVersion({
+      _id: id,
+      barcode: submission.barcode as string,
       name: extracted.name,
       brand: extracted.brand,
       category: extracted.category,
@@ -146,15 +206,6 @@ export class ExtractionPipeline {
       serving: extracted.serving,
       submitted_by: submission.user_id,
     });
-    submission.product_version_id = pending._id as Types.ObjectId;
-    await submission.save();
-    await this.queues.enqueuePromote({
-      productVersionId: pending.id as string,
-      submissionId: submission.id as string,
-    });
-    this.logger.log(
-      `Queued promote for submission ${submissionId} version ${pending.id as string}`
-    );
   }
 
   /**
@@ -208,10 +259,17 @@ export class ExtractionPipeline {
       submission.product_version_id = input.productVersionId;
     }
     await submission.save();
-    await this.queues.enqueueNotification({
+    await this.notify(submission, input.event);
+  }
+
+  private notify(
+    submission: SubmissionDocument,
+    event: SubmissionOutcome["event"]
+  ): Promise<void> {
+    return this.queues.enqueueNotification({
       userId: String(submission.user_id),
       submissionId: submission.id as string,
-      event: input.event,
+      event,
     });
   }
 }
