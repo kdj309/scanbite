@@ -27,7 +27,9 @@ import { ObjectIdParam } from "../common/object-id.pipe";
 
 const photoUpload = FilesInterceptor("photos", MAX_SUBMISSION_PHOTOS, {
   storage: memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  // The app sends 1280 px-wide JPEGs (a few hundred KB); 3 MB leaves room
+  // while capping what one request can hold in memory (5 photos, 15 MB).
+  limits: { fileSize: 3 * 1024 * 1024 },
 });
 
 @Controller()

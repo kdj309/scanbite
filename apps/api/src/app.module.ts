@@ -9,6 +9,8 @@ import { AuthModule } from "./auth/auth.module";
 import { AppThrottlerGuard } from "./common/app-throttler.guard";
 import { MongoExceptionFilter } from "./common/mongo-exception.filter";
 import { CommonModule } from "./common/common.module";
+import { RedisCacheService } from "./common/redis-cache.service";
+import { RedisThrottlerStorage } from "./common/redis-throttler.storage";
 import { type Env, validateEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
 import { HealthModule } from "./health/health.module";
@@ -40,7 +42,14 @@ import { WorkersModule } from "./workers/workers.module";
     // "monolith for v1" principle). Needs a shared (e.g. Redis-backed)
     // ThrottlerStorage before this ever runs as more than one instance,
     // or each instance tracks its own independent counters.
-    ThrottlerModule.forRoot([{ name: "default", ttl: 60_000, limit: 60 }]),
+    ThrottlerModule.forRootAsync({
+      imports: [CommonModule],
+      inject: [RedisCacheService],
+      useFactory: (redis: RedisCacheService) => ({
+        throttlers: [{ name: "default", ttl: 60_000, limit: 60 }],
+        storage: new RedisThrottlerStorage(redis.client),
+      }),
+    }),
     CommonModule,
     DatabaseModule,
     WorkersModule,

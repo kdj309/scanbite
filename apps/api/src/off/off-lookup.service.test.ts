@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
+import { ServiceUnavailableException } from "@nestjs/common";
 import { RedisCacheService } from "../common/redis-cache.service";
-import { OffLookupService } from "./off-lookup.service";
+import type { OffExtraction } from "./off-extraction";
+import { OFF_CALLS_PER_MINUTE, OffLookupService } from "./off-lookup.service";
+import type { OffLookupResult } from "./off-lookup.types";
 
 function fakeCache(): RedisCacheService & { store: Map<string, unknown> } {
   const store = new Map<string, unknown>();
@@ -101,5 +104,56 @@ describe("OffLookupService", () => {
 
     assert.equal(result, null);
     assert.equal(fetchCalls, 0);
+  });
+});
+
+/** An empty cache plus the counter the per-minute budget uses. */
+function countingCache(): RedisCacheService {
+  const counters = new Map<string, number>();
+  return {
+    getJson: async () => null,
+    setJson: async () => undefined,
+    client: {
+      incr: async (key: string) => {
+        counters.set(key, (counters.get(key) ?? 0) + 1);
+        return counters.get(key)!;
+      },
+      expire: async () => 1,
+    },
+  } as unknown as RedisCacheService;
+}
+
+/** Counts calls to OFF instead of making them. */
+class CountingLookup extends OffLookupService {
+  calls = 0;
+  protected async fetchFromOff(): Promise<OffLookupResult> {
+    this.calls++;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return { kind: "found", extraction: { name: "x" } as OffExtraction };
+  }
+}
+
+describe("OffLookupService limits", () => {
+  it("makes one call to OFF for concurrent lookups of one barcode", async () => {
+    const off = new CountingLookup(countingCache());
+    const results = await Promise.all([
+      off.lookup("8901234567890"),
+      off.lookup("8901234567890"),
+      off.lookup("8901234567890"),
+    ]);
+    assert.equal(off.calls, 1);
+    assert.ok(results.every((r) => r?.name === "x"));
+  });
+
+  it("refuses with 503 once the per-minute budget is used up", async () => {
+    const off = new CountingLookup(countingCache());
+    for (let i = 0; i < OFF_CALLS_PER_MINUTE; i++) {
+      await off.lookup(`89000000${String(i).padStart(5, "0")}`);
+    }
+    await assert.rejects(
+      off.lookup("8909999999999"),
+      ServiceUnavailableException
+    );
+    assert.equal(off.calls, OFF_CALLS_PER_MINUTE);
   });
 });

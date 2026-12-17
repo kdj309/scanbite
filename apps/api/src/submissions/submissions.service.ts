@@ -19,6 +19,7 @@ import {
 } from "../database/schemas/submission.schema";
 import { JobQueuesService } from "../workers/job-queues.service";
 import type { UploadedPhoto } from "./submissions.types";
+import { sniffImageType } from "../common/image-type";
 
 @Injectable()
 export class SubmissionsService {
@@ -67,6 +68,11 @@ export class SubmissionsService {
     if (!files?.length) {
       throw new BadRequestException("at least one photo is required");
     }
+    // The bytes decide the type, not the client's file name or MIME type.
+    const types = files.map((file) => sniffImageType(file.buffer));
+    if (types.some((type) => type === null)) {
+      throw new BadRequestException("photos must be JPEG, PNG or WebP images");
+    }
 
     const photoHashes = files.map((file) =>
       createHash("sha256").update(file.buffer).digest("hex")
@@ -90,11 +96,15 @@ export class SubmissionsService {
 
     const photoKeys = files.map(
       (file, index) =>
-        `labels/${barcode ?? `no-barcode/${userId}`}/${setHash}/${photoHashes[index]}${extension(file.originalname)}`
+        `labels/${barcode ?? `no-barcode/${userId}`}/${setHash}/${photoHashes[index]}${types[index]!.ext}`
     );
     await Promise.all(
       files.map((file, index) =>
-        this.storage.putLabelPhoto(photoKeys[index], file.buffer, file.mimetype)
+        this.storage.putLabelPhoto(
+          photoKeys[index],
+          file.buffer,
+          types[index]!.mime
+        )
       )
     );
 
@@ -164,9 +174,4 @@ export class SubmissionsService {
           : undefined,
     };
   }
-}
-
-function extension(filename: string): string {
-  const match = filename.match(/\.[a-zA-Z0-9]+$/);
-  return match ? match[0] : "";
 }
